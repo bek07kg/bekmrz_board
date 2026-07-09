@@ -1,0 +1,30 @@
+# Зависимости
+node_modules
+.pnp
+.pnp.js
+
+# Сборка
+dist
+dist-ssr
+*.local
+
+# Переменные окружения (секреты!) — НЕ коммитить
+.env
+.env.local
+.env.*.local
+
+# Логи
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Кэш Vite
+node_modules/.vite
+
+# Редакторы / ОС
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+Thumbs.db
