@@ -131,17 +131,25 @@ const uid = (p: string) =>
   `${p}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`
 
 /** Сохраняет всю доску пользователя в Supabase (upsert одной JSON-строки). */
-async function pushRemote(userId: string, state: BoardState) {
+async function pushRemote(
+  userId: string,
+  state: BoardState,
+  ts: number,
+): Promise<boolean> {
   const { error } = await supabase.from('boards').upsert(
     {
       user_id: userId,
       data: state,
       last_client: clientId,
-      updated_at: new Date().toISOString(),
+      updated_at: new Date(ts).toISOString(),
     },
     { onConflict: 'user_id' },
   )
-  if (error) console.warn('Supabase save error:', error.message)
+  if (error) {
+    console.warn('Supabase save error:', error.message)
+    return false
+  }
+  return true
 }
 
 /**
@@ -160,6 +168,19 @@ export function useBoard(userId: string | null) {
   // отправлять его же обратно в Supabase (эхо)
   const applyingRemoteRef = useRef(false)
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // updated_at (мс) последнего известного удалённого стейта
+  const remoteTsRef = useRef(0)
+  // есть ли несохранённые локальные изменения (тогда входящее НЕ затираем)
+  const dirtyRef = useRef(false)
+  // счётчик локальных правок — чтобы корректно снимать dirty после гонок push
+  const localVersionRef = useRef(0)
+
+  /** Применить удалённый стейт, не вызвав обратную отправку в Supabase. */
+  const applyRemote = (data: BoardState, ts: number) => {
+    applyingRemoteRef.current = true
+    remoteTsRef.current = ts
+    setState(normalizeState(data))
+  }
 
   // Загрузка доски пользователя из Supabase (или заливка локальной как стартовой)
   useEffect(() => {
@@ -168,7 +189,7 @@ export function useBoard(userId: string | null) {
     ;(async () => {
       const { data, error } = await supabase
         .from('boards')
-        .select('data')
+        .select('data, updated_at')
         .eq('user_id', userId)
         .maybeSingle()
       if (cancelled) return
@@ -177,11 +198,17 @@ export function useBoard(userId: string | null) {
         return
       }
       if (data?.data && isValidState(data.data)) {
-        applyingRemoteRef.current = true
-        setState(normalizeState(data.data as BoardState))
+        const ts = data.updated_at ? Date.parse(data.updated_at) : 0
+        // Если пользователь уже что-то изменил локально после входа — НЕ
+        // затираем: его правки уедут в облако сами (иначе только что созданное
+        // исчезнет).
+        if (!dirtyRef.current) applyRemote(data.data as BoardState, ts)
       } else {
         // строки ещё нет — заливаем текущую (локальную/seed) как стартовую
-        await pushRemote(userId, stateRef.current)
+        const ts = Date.now()
+        if (await pushRemote(userId, stateRef.current, ts)) {
+          remoteTsRef.current = ts
+        }
       }
     })()
     return () => {
@@ -206,11 +233,14 @@ export function useBoard(userId: string | null) {
           const row = payload.new as {
             data?: BoardState
             last_client?: string
+            updated_at?: string
           }
           if (!row?.data || !isValidState(row.data)) return
           if (row.last_client === clientId) return // наш же апдейт
-          applyingRemoteRef.current = true
-          setState(normalizeState(row.data))
+          const ts = row.updated_at ? Date.parse(row.updated_at) : 0
+          if (ts <= remoteTsRef.current) return // не новее известного — игнор
+          if (dirtyRef.current) return // есть несохранённые правки — не затираем
+          applyRemote(row.data, ts)
         },
       )
       .subscribe()
@@ -232,9 +262,18 @@ export function useBoard(userId: string | null) {
       applyingRemoteRef.current = false
       return
     }
+    // локальное изменение → помечаем «грязным», планируем отправку
+    dirtyRef.current = true
+    const version = ++localVersionRef.current
     if (saveTimer.current) clearTimeout(saveTimer.current)
-    saveTimer.current = setTimeout(() => {
-      void pushRemote(userId, state)
+    saveTimer.current = setTimeout(async () => {
+      const ts = Date.now()
+      const ok = await pushRemote(userId, state, ts)
+      if (ok) {
+        remoteTsRef.current = ts
+        // снимаем флаг только если с тех пор не было новых правок
+        if (version === localVersionRef.current) dirtyRef.current = false
+      }
     }, 600)
     return () => {
       if (saveTimer.current) clearTimeout(saveTimer.current)
