@@ -161,25 +161,52 @@ async function pushRemote(
 export function useBoard(userId: string | null) {
   const [state, setState] = useState<BoardState>(loadLocal)
 
-  // Всегда держим свежую ссылку на state для async-колбэков без лишних зависимостей
+  // Свежие ссылки для async-колбэков без лишних зависимостей эффектов
   const stateRef = useRef(state)
   stateRef.current = state
-  // true, когда стейт только что применён из удалённого источника — чтобы не
-  // отправлять его же обратно в Supabase (эхо)
-  const applyingRemoteRef = useRef(false)
+  const userIdRef = useRef(userId)
+  userIdRef.current = userId
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   // updated_at (мс) последнего известного удалённого стейта
   const remoteTsRef = useRef(0)
-  // есть ли несохранённые локальные изменения (тогда входящее НЕ затираем)
+  // есть несохранённые ЛОКАЛЬНЫЕ правки (тогда входящее из облака НЕ затираем)
   const dirtyRef = useRef(false)
-  // счётчик локальных правок — чтобы корректно снимать dirty после гонок push
+  // счётчик правок — чтобы корректно снимать dirty после гонок push
   const localVersionRef = useRef(0)
+  // помечается ПЕРЕД setState, вызванным действием пользователя. Только такие
+  // изменения уходят в облако. Начальный кэш при загрузке и данные из облака
+  // этот флаг НЕ ставят → они никогда не отправляются обратно (иначе телефон
+  // при заходе затирал бы данные, созданные на ПК).
+  const userEditRef = useRef(false)
 
-  /** Применить удалённый стейт, не вызвав обратную отправку в Supabase. */
+  /** setState для ПРАВОК ПОЛЬЗОВАТЕЛЯ (помечает изменение как «своё» → в облако). */
+  const mutate = (updater: (prev: BoardState) => BoardState) => {
+    userEditRef.current = true
+    setState(updater)
+  }
+
+  /** Применить удалённый стейт (НЕ помечаем как правку → обратно не уйдёт). */
   const applyRemote = (data: BoardState, ts: number) => {
-    applyingRemoteRef.current = true
     remoteTsRef.current = ts
     setState(normalizeState(data))
+  }
+
+  /** Запланировать отправку текущего стейта в облако (debounce). */
+  const scheduleSave = () => {
+    const uid = userIdRef.current
+    if (!uid) return
+    dirtyRef.current = true
+    const version = ++localVersionRef.current
+    if (saveTimer.current) clearTimeout(saveTimer.current)
+    saveTimer.current = setTimeout(async () => {
+      const ts = Date.now()
+      const ok = await pushRemote(uid, stateRef.current, ts)
+      if (ok) {
+        remoteTsRef.current = ts
+        // снимаем флаг только если с тех пор не было новых правок
+        if (version === localVersionRef.current) dirtyRef.current = false
+      }
+    }, 600)
   }
 
   // Загрузка доски пользователя из Supabase (или заливка локальной как стартовой)
@@ -199,9 +226,8 @@ export function useBoard(userId: string | null) {
       }
       if (data?.data && isValidState(data.data)) {
         const ts = data.updated_at ? Date.parse(data.updated_at) : 0
-        // Если пользователь уже что-то изменил локально после входа — НЕ
-        // затираем: его правки уедут в облако сами (иначе только что созданное
-        // исчезнет).
+        // Применяем облачное, только если пользователь НЕ начал редактировать
+        // до окончания загрузки (иначе только что созданное исчезло бы).
         if (!dirtyRef.current) applyRemote(data.data as BoardState, ts)
       } else {
         // строки ещё нет — заливаем текущую (локальную/seed) как стартовую
@@ -249,36 +275,23 @@ export function useBoard(userId: string | null) {
     }
   }, [userId])
 
-  // Сохранение: локальный кэш всегда + debounce-запись в Supabase
+  // Локальный кэш всегда; отправка в облако ТОЛЬКО если изменение сделал
+  // пользователь (userEditRef). Начальный кэш и данные из облака не отправляются.
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
     } catch {
       /* переполнение хранилища — не критично */
     }
-    if (!userId) return
-    if (applyingRemoteRef.current) {
-      // стейт пришёл из Supabase — не отправляем обратно
-      applyingRemoteRef.current = false
-      return
+    if (userEditRef.current) {
+      userEditRef.current = false
+      scheduleSave()
     }
-    // локальное изменение → помечаем «грязным», планируем отправку
-    dirtyRef.current = true
-    const version = ++localVersionRef.current
-    if (saveTimer.current) clearTimeout(saveTimer.current)
-    saveTimer.current = setTimeout(async () => {
-      const ts = Date.now()
-      const ok = await pushRemote(userId, state, ts)
-      if (ok) {
-        remoteTsRef.current = ts
-        // снимаем флаг только если с тех пор не было новых правок
-        if (version === localVersionRef.current) dirtyRef.current = false
-      }
-    }, 600)
     return () => {
       if (saveTimer.current) clearTimeout(saveTimer.current)
     }
-  }, [state, userId])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state])
 
   const statusById = useMemo(() => {
     const map: Record<string, Status> = {}
@@ -305,7 +318,7 @@ export function useBoard(userId: string | null) {
   // -------- Проекты -----------------------------------------------------
   const upsertProject = useCallback(
     (project: Partial<Project> & { id?: string }) => {
-      setState((prev) => {
+      mutate((prev) => {
         // Есть id и такой проект уже существует → обновляем (без дублей)
         if (project.id && prev.projects.some((p) => p.id === project.id)) {
           return {
@@ -337,7 +350,7 @@ export function useBoard(userId: string | null) {
   )
 
   const deleteProject = useCallback((projectId: string) => {
-    setState((prev) => ({
+    mutate((prev) => ({
       ...prev,
       projects: prev.projects.filter((p) => p.id !== projectId),
       modules: prev.modules.filter((m) => m.projectId !== projectId),
@@ -348,7 +361,7 @@ export function useBoard(userId: string | null) {
   // -------- Модули ------------------------------------------------------
   const upsertModule = useCallback(
     (module: Partial<Module> & { id?: string; projectId: string }) => {
-      setState((prev) => {
+      mutate((prev) => {
         if (module.id && prev.modules.some((m) => m.id === module.id)) {
           return {
             ...prev,
@@ -372,7 +385,7 @@ export function useBoard(userId: string | null) {
 
   /** Удаляет модуль вместе с его задачами. Последний модуль проекта не удаляется. */
   const deleteModule = useCallback((moduleId: string) => {
-    setState((prev) => {
+    mutate((prev) => {
       const mod = prev.modules.find((m) => m.id === moduleId)
       if (!mod) return prev
       const siblings = prev.modules.filter(
@@ -390,7 +403,7 @@ export function useBoard(userId: string | null) {
   // -------- Задачи ------------------------------------------------------
   const upsertTask = useCallback(
     (task: Partial<Task> & { id?: string; projectId: string }) => {
-      setState((prev) => {
+      mutate((prev) => {
         if (task.id && prev.tasks.some((t) => t.id === task.id)) {
           return {
             ...prev,
@@ -419,7 +432,7 @@ export function useBoard(userId: string | null) {
   )
 
   const deleteTask = useCallback((taskId: string) => {
-    setState((prev) => ({
+    mutate((prev) => ({
       ...prev,
       tasks: prev.tasks.filter((t) => t.id !== taskId),
     }))
@@ -428,7 +441,7 @@ export function useBoard(userId: string | null) {
   /** Единственный статус задачи (null = без статуса). Заменяет прежний. */
   const setTaskStatusSingle = useCallback(
     (taskId: string, statusId: string | null) => {
-      setState((prev) => ({
+      mutate((prev) => ({
         ...prev,
         tasks: prev.tasks.map((t) =>
           t.id === taskId
@@ -442,7 +455,7 @@ export function useBoard(userId: string | null) {
 
   /** Прикрепить/открепить задачу к конкретному дню (ставит даты в этот день). */
   const setTaskDay = useCallback((taskId: string, iso: string | null) => {
-    setState((prev) => ({
+    mutate((prev) => ({
       ...prev,
       tasks: prev.tasks.map((t) =>
         t.id === taskId ? { ...t, startDate: iso, endDate: iso } : t,
@@ -452,21 +465,21 @@ export function useBoard(userId: string | null) {
 
   // -------- Статусы -----------------------------------------------------
   const addStatus = useCallback((title: string, color: string) => {
-    setState((prev) => ({
+    mutate((prev) => ({
       ...prev,
       statuses: [...prev.statuses, { id: uid('st'), title, color }],
     }))
   }, [])
 
   const updateStatus = useCallback((status: Status) => {
-    setState((prev) => ({
+    mutate((prev) => ({
       ...prev,
       statuses: prev.statuses.map((s) => (s.id === status.id ? status : s)),
     }))
   }, [])
 
   const deleteStatus = useCallback((statusId: string) => {
-    setState((prev) => ({
+    mutate((prev) => ({
       ...prev,
       statuses: prev.statuses.filter((s) => s.id !== statusId),
       tasks: prev.tasks.map((t) =>
@@ -480,7 +493,7 @@ export function useBoard(userId: string | null) {
   // -------- Отметки дней (общие по дате) --------------------------------
   const setDayMark = useCallback(
     (iso: string, patch: Partial<DayMark>) => {
-      setState((prev) => {
+      mutate((prev) => {
         const next = { ...(prev.dayMarks[iso] ?? {}), ...patch }
         const dayMarks = { ...prev.dayMarks }
         // если отметка пустая — убираем ключ
@@ -495,7 +508,7 @@ export function useBoard(userId: string | null) {
     [],
   )
 
-  const resetBoard = useCallback(() => setState(createSeedState()), [])
+  const resetBoard = useCallback(() => mutate(() => createSeedState()), [])
 
   return {
     state,
