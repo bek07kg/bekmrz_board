@@ -29,3 +29,8 @@ node_modules/.vite
 .DS_Store
 Thumbs.db
 
+# Сгенерированные TypeScript-артефакты (не коммитить — перекрывают vite.config.ts)
+*.tsbuildinfo
+vite.config.js
+vite.config.d.ts
+
