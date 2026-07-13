@@ -148,7 +148,7 @@ function StatusColumn({
   const colStyle: CSSProperties = {
     borderColor: isOver ? color : `${color}66`,
     borderWidth: isOver ? 2 : 1.5,
-    boxShadow: '0 8px 30px rgba(0,0,0,0.5)',
+    boxShadow: '0 8px 30px var(--shadow)',
   }
 
   return (

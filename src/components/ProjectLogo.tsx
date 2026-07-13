@@ -15,7 +15,7 @@ export function ProjectLogo({ logo, title, color, size = 40 }: Props) {
         src={logo}
         alt={title}
         style={{ ...style, objectFit: 'cover' }}
-        className="shrink-0 border border-white/10"
+        className="shrink-0 border border-ink/10"
       />
     )
   }

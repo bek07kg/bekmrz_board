@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence } from 'framer-motion'
-import type { Module, Status, Task } from '../types'
-import { IconClose, IconTrash, IconBox } from './Icons'
+import type { Module, Status, Task, TaskStep } from '../types'
+import { IconClose, IconTrash, IconBox, IconPlus, IconCheck } from './Icons'
+import { stepsProgress, progressColor } from '../format'
 import { Field, Scrim } from './modalKit'
+
+const stepId = () =>
+  `s-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
 
 export interface TaskTarget {
   /** Существующая задача (редактирование) или null (создание). */
@@ -34,6 +38,9 @@ export function TaskModal({
   onDelete,
 }: Props) {
   const [form, setForm] = useState<Partial<Task>>({})
+  // Теги храним как сырой текст, чтобы запятая при вводе не «съедалась»;
+  // в массив разбиваем только при сохранении.
+  const [tagsText, setTagsText] = useState('')
 
   useEffect(() => {
     if (!target) return
@@ -45,10 +52,12 @@ export function TaskModal({
         startDate: null,
         endDate: null,
         tags: [],
+        steps: [],
         moduleId: target.moduleId,
         statusIds: target.presetStatusId ? [target.presetStatusId] : [],
       },
     )
+    setTagsText((target.task?.tags ?? []).join(', '))
   }, [target])
 
   const isEdit = Boolean(target?.task)
@@ -63,10 +72,56 @@ export function TaskModal({
       statusIds: (f.statusIds ?? []).includes(id) ? [] : [id],
     }))
 
+  // -------- Шаги (чек-лист) --------------------------------------------
+  const steps = form.steps ?? []
+  // Статус «Завершено» (если он есть в списке статусов)
+  const doneStatusId = statuses.find((s) => s.id === 'done')?.id ?? null
+
+  // Обновляет шаги и, если ВСЕ значимые шаги выполнены, автоматически
+  // переводит задачу в статус «Завершено». Обратно статус не откатываем.
+  const applyStepsAutoStatus = (next: TaskStep[]) => {
+    const real = next.filter((s) => s.title.trim())
+    const allDone = real.length > 0 && real.every((s) => s.done)
+    setForm((f) => ({
+      ...f,
+      steps: next,
+      ...(allDone && doneStatusId ? { statusIds: [doneStatusId] } : {}),
+    }))
+  }
+
+  const setSteps = (next: TaskStep[]) => set('steps', next)
+  const addStep = () =>
+    setSteps([...steps, { id: stepId(), title: '', done: false }])
+  const updateStepTitle = (id: string, title: string) =>
+    setSteps(steps.map((s) => (s.id === id ? { ...s, title } : s)))
+  const toggleStep = (id: string) =>
+    applyStepsAutoStatus(
+      steps.map((s) => (s.id === id ? { ...s, done: !s.done } : s)),
+    )
+  const removeStep = (id: string) =>
+    applyStepsAutoStatus(steps.filter((s) => s.id !== id))
+  const markAllDone = () =>
+    applyStepsAutoStatus(steps.map((s) => ({ ...s, done: true })))
+
+  const doneCount = steps.filter((s) => s.done).length
+  const computedProgress = stepsProgress(steps)
+
   const handleSave = () => {
     if (!form.title?.trim() || !target) return
+    const tags = tagsText
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean)
+    // если есть шаги — прогресс считаем по ним, иначе берём ручной
+    const cleanSteps = steps.filter((s) => s.title.trim())
+    const progress = cleanSteps.length
+      ? stepsProgress(cleanSteps)
+      : form.progress ?? 0
     onSave({
       ...form,
+      tags,
+      steps: cleanSteps,
+      progress,
       id: target.task?.id,
       projectId: target.projectId,
       moduleId: form.moduleId ?? target.moduleId,
@@ -126,7 +181,7 @@ export function TaskModal({
                               border: `1px solid ${m.color}`,
                             }
                           : {
-                              background: 'rgba(255,255,255,0.04)',
+                              background: 'rgb(var(--ink) / 0.04)',
                               color: 'var(--text-dim)',
                               border: '1px solid var(--glass-border)',
                             }
@@ -161,7 +216,7 @@ export function TaskModal({
                             boxShadow: `0 0 0 3px ${st.color}22`,
                           }
                         : {
-                            background: 'rgba(255,255,255,0.04)',
+                            background: 'rgb(var(--ink) / 0.04)',
                             color: 'var(--text-dim)',
                             border: '1px solid var(--glass-border)',
                           }
@@ -190,6 +245,93 @@ export function TaskModal({
             />
           </Field>
 
+          {/* Шаги задачи (чек-лист) */}
+          <Field label="Шаги">
+            {steps.length > 0 && (
+              <>
+                <div className="mb-2 flex items-center justify-between">
+                  <span className="text-dim text-xs font-semibold">
+                    Выполнено {doneCount} из {steps.length} · {computedProgress}%
+                  </span>
+                  <button
+                    type="button"
+                    className="btn btn-ghost h-7 shrink-0 gap-1.5 px-2 text-[12px]"
+                    onClick={markAllDone}
+                    title="Отметить все шаги выполненными"
+                  >
+                    <IconCheck className="h-3.5 w-3.5" />
+                    Всё выполнено
+                  </button>
+                </div>
+                <div className="progress-track mb-2.5 h-1.5 overflow-hidden rounded-full">
+                  <div
+                    className="h-full rounded-full transition-all duration-300"
+                    style={{
+                      width: `${computedProgress}%`,
+                      background: `linear-gradient(90deg, #f43f5e, ${progressColor(computedProgress)})`,
+                      boxShadow: `0 0 8px ${progressColor(computedProgress, 0.6)}`,
+                    }}
+                  />
+                </div>
+              </>
+            )}
+
+            <div className="flex flex-col gap-1.5">
+              {steps.map((s) => (
+                <div key={s.id} className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => toggleStep(s.id)}
+                    className="grid h-6 w-6 shrink-0 place-items-center rounded-md border transition"
+                    style={
+                      s.done
+                        ? {
+                            background: '#34d399',
+                            borderColor: '#34d399',
+                            color: '#04120c',
+                          }
+                        : { borderColor: 'rgb(var(--ink) / 0.25)' }
+                    }
+                    aria-label={s.done ? 'Выполнено' : 'Не выполнено'}
+                  >
+                    {s.done && <IconCheck className="h-4 w-4" />}
+                  </button>
+                  <input
+                    className="input flex-1"
+                    placeholder="Что нужно сделать"
+                    value={s.title}
+                    onChange={(e) => updateStepTitle(s.id, e.target.value)}
+                    style={
+                      s.done
+                        ? {
+                            textDecoration: 'line-through',
+                            color: 'var(--text-dim)',
+                          }
+                        : undefined
+                    }
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-ghost grid h-8 w-8 shrink-0 place-items-center rounded-lg p-0"
+                    onClick={() => removeStep(s.id)}
+                    aria-label="Удалить шаг"
+                  >
+                    <IconClose className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              className="column-add mt-2 flex w-full items-center justify-center gap-2 rounded-xl2 p-2.5 text-sm font-semibold"
+              onClick={addStep}
+            >
+              <IconPlus className="h-4 w-4" />
+              Добавить шаг
+            </button>
+          </Field>
+
           <div className="flex gap-3">
             <Field label="Дата начала" className="flex-1">
               <input
@@ -209,37 +351,32 @@ export function TaskModal({
             </Field>
           </div>
 
-          <Field label="Прогресс">
-            <div className="flex items-center gap-3">
-              <input
-                type="range"
-                min={0}
-                max={100}
-                step={5}
-                className="flex-1 accent-accent"
-                value={form.progress ?? 0}
-                onChange={(e) => set('progress', Number(e.target.value))}
-              />
-              <span className="min-w-[44px] text-right text-sm font-bold">
-                {form.progress ?? 0}%
-              </span>
-            </div>
-          </Field>
+          {/* Ручной прогресс — только если шагов нет (иначе считается по шагам) */}
+          {steps.length === 0 && (
+            <Field label="Прогресс">
+              <div className="flex items-center gap-3">
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  className="flex-1 accent-accent"
+                  value={form.progress ?? 0}
+                  onChange={(e) => set('progress', Number(e.target.value))}
+                />
+                <span className="min-w-[44px] text-right text-sm font-bold">
+                  {form.progress ?? 0}%
+                </span>
+              </div>
+            </Field>
+          )}
 
           <Field label="Теги (через запятую)">
             <input
               className="input"
               placeholder="ui, api, backend"
-              value={(form.tags ?? []).join(', ')}
-              onChange={(e) =>
-                set(
-                  'tags',
-                  e.target.value
-                    .split(',')
-                    .map((t) => t.trim())
-                    .filter(Boolean),
-                )
-              }
+              value={tagsText}
+              onChange={(e) => setTagsText(e.target.value)}
             />
           </Field>
 

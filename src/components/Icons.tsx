@@ -110,6 +110,28 @@ export const IconBell = (p: P) => (
   </svg>
 )
 
+export const IconClock = (p: P) => (
+  <svg {...base} className={p.className}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3 2" />
+  </svg>
+)
+
+export const IconPalette = (p: P) => (
+  <svg {...base} className={p.className}>
+    <path d="M12 3a9 9 0 1 0 0 18c1.7 0 2.5-1.2 2.5-2.3 0-1.4-1.2-1.8-1.2-2.9 0-.8.6-1.3 1.4-1.3H16a5 5 0 0 0 5-5c0-3.6-4-6.5-9-6.5z" />
+    <circle cx="7.5" cy="12" r="1" fill="currentColor" stroke="none" />
+    <circle cx="10" cy="8" r="1" fill="currentColor" stroke="none" />
+    <circle cx="14" cy="8" r="1" fill="currentColor" stroke="none" />
+  </svg>
+)
+
+export const IconCheck = (p: P) => (
+  <svg {...base} className={p.className}>
+    <path d="M20 6L9 17l-5-5" />
+  </svg>
+)
+
 export const IconLogout = (p: P) => (
   <svg {...base} className={p.className}>
     <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />

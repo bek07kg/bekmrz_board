@@ -5,7 +5,8 @@ import { ProjectLogo } from './ProjectLogo'
 import { StatusBoard } from './StatusBoard'
 import { Calendar } from './Calendar'
 import { ModuleModal, type ModuleTarget } from './ModuleModal'
-import { formatTaskDates } from '../format'
+import { ProjectTimeline } from './ProjectTimeline'
+import { ThemeMenu } from './ThemeMenu'
 import {
   IconArrowLeft,
   IconPencil,
@@ -81,10 +82,6 @@ export function ProjectPage({
   const projStatuses = [project.statusId, project.statusId2]
     .map((id) => (id ? statusById[id] : null))
     .filter((s): s is Status => Boolean(s))
-  const dates = useMemo(
-    () => formatTaskDates(project.startDate, project.endDate),
-    [project.startDate, project.endDate],
-  )
 
   const openNewModule = () =>
     setModuleTarget({
@@ -151,17 +148,18 @@ export function ProjectPage({
                 {project.client}
               </span>
             )}
-            {dates && (
-              <span className="flex items-center gap-1.5">
-                <IconCalendar className="h-3 w-3 opacity-70" />
-                {dates.label}
-              </span>
-            )}
             <span>Задач: {tasks.length}</span>
           </div>
         </div>
 
-        <div className="flex-1" />
+        {/* Отчёт по времени проекта — в свободном месте шапки */}
+        <div className="flex w-full justify-center lg:w-auto lg:flex-1 lg:px-3">
+          <ProjectTimeline
+            startDate={project.startDate}
+            endDate={project.endDate}
+            color={project.color}
+          />
+        </div>
 
         {/* Переключатель вида */}
         <div className="glass flex gap-1 rounded-xl2 p-1">
@@ -178,6 +176,8 @@ export function ProjectPage({
             label="Календарь"
           />
         </div>
+
+        <ThemeMenu />
 
         <button
           className="btn shrink-0"
@@ -210,7 +210,7 @@ export function ProjectPage({
                           border: `1.5px solid ${m.color}`,
                         }
                       : {
-                          background: 'rgba(255,255,255,0.03)',
+                          background: 'rgb(var(--ink) / 0.03)',
                           color: 'var(--text-dim)',
                           border: '1px solid var(--glass-border)',
                         }
@@ -223,7 +223,7 @@ export function ProjectPage({
                     style={{
                       background: active
                         ? m.color + '2e'
-                        : 'rgba(255,255,255,0.06)',
+                        : 'rgb(var(--ink) / 0.06)',
                     }}
                   >
                     {count}
@@ -236,7 +236,7 @@ export function ProjectPage({
                         e.stopPropagation()
                         openEditModule(m)
                       }}
-                      className="grid h-5 w-5 cursor-pointer place-items-center rounded-md hover:bg-white/10"
+                      className="grid h-5 w-5 cursor-pointer place-items-center rounded-md hover:bg-ink/10"
                       title="Настройки модуля"
                     >
                       <IconPencil className="h-[13px] w-[13px]" />
@@ -305,8 +305,8 @@ function TabButton({
       className={[
         'flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[13px] font-semibold transition',
         active
-          ? 'bg-white/10 text-white shadow-sm'
-          : 'text-dim hover:text-white',
+          ? 'bg-ink/10 text-ink shadow-sm'
+          : 'text-dim hover:text-ink',
       ].join(' ')}
     >
       {icon}

@@ -296,7 +296,7 @@ function StatusChip({
               boxShadow: `0 0 0 3px ${color}22`,
             }
           : {
-              background: 'rgba(255,255,255,0.04)',
+              background: 'rgb(var(--ink) / 0.04)',
               color: 'var(--text-dim)',
               border: '1px solid var(--glass-border)',
             }

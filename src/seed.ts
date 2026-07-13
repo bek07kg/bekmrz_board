@@ -106,6 +106,12 @@ export function createSeedState(): BoardState {
     module(m4a, p4, 'Айдентика', '#ec4899'),
   ]
 
+  const step = (title: string, done: boolean) => ({
+    id: id('s'),
+    title,
+    done,
+  })
+
   const task = (
     projectId: string,
     moduleId: string,
@@ -115,12 +121,14 @@ export function createSeedState(): BoardState {
     startDays: number | null,
     endDays: number | null,
     tags: string[] = [],
+    steps: { id: string; title: string; done: boolean }[] = [],
   ) => ({
     id: id('t'),
     projectId,
     moduleId,
     title,
     description: '',
+    steps,
     progress,
     startDate: startDays === null ? null : iso(now + startDays * day),
     endDate: endDays === null ? null : iso(now + endDays * day),
@@ -130,8 +138,14 @@ export function createSeedState(): BoardState {
   })
 
   const tasks = [
-    // Аврора · Дизайн
-    task(p1, m1a, 'Прототип главной страницы', ['progress'], 40, -2, 5, ['ux']),
+    // Аврора · Дизайн (пример с шагами: 2 из 5 → прогресс 40%)
+    task(p1, m1a, 'Прототип главной страницы', ['progress'], 40, -2, 5, ['ux'], [
+      step('Собрать референсы', true),
+      step('Каркас (wireframe)', true),
+      step('Макет главной', false),
+      step('Адаптив', false),
+      step('Согласовать с клиентом', false),
+    ]),
     task(p1, m1a, 'Дизайн-система', ['new'], 0, 3, 14, ['ui']),
     // Аврора · Frontend
     task(p1, m1b, 'Вёрстка лендинга', ['new'], 0, 10, 21),

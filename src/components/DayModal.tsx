@@ -111,9 +111,9 @@ export function DayModal({
               style={
                 mark.reminder
                   ? {
-                      background: 'rgba(255,255,255,0.12)',
-                      borderColor: 'rgba(255,255,255,0.4)',
-                      color: '#fff',
+                      background: 'rgb(var(--ink) / 0.12)',
+                      borderColor: 'rgb(var(--ink) / 0.4)',
+                      color: 'var(--text)',
                     }
                   : undefined
               }
@@ -137,7 +137,7 @@ export function DayModal({
           </div>
           <div className="mb-3 flex flex-col gap-2">
             {onDay.length === 0 && (
-              <div className="text-faint rounded-xl2 border border-dashed border-white/10 px-3 py-4 text-center text-[13px]">
+              <div className="text-faint rounded-xl2 border border-dashed border-ink/10 px-3 py-4 text-center text-[13px]">
                 Пока нет задач на этот день
               </div>
             )}
@@ -189,7 +189,7 @@ export function DayModal({
               Прикрепить задачу к этому дню
             </button>
           ) : (
-            <div className="rounded-xl2 border border-white/10 bg-white/[0.02] p-2">
+            <div className="rounded-xl2 border border-ink/10 bg-ink/[0.02] p-2">
               <div className="text-dim mb-1.5 px-1 text-[12px] font-semibold">
                 Выберите задачу:
               </div>
@@ -204,7 +204,7 @@ export function DayModal({
                   return (
                     <button
                       key={t.id}
-                      className="flex items-center gap-2 rounded-lg px-2 py-2 text-left text-[13px] transition hover:bg-white/5"
+                      className="flex items-center gap-2 rounded-lg px-2 py-2 text-left text-[13px] transition hover:bg-ink/5"
                       onClick={() => {
                         onAttachTask(t.id)
                         setAdding(false)

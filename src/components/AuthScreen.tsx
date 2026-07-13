@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { isSupabaseConfigured } from '../supabase'
+import { ThemeMenu } from './ThemeMenu'
 import { IconLayers } from './Icons'
 
 interface Props {
@@ -57,10 +58,14 @@ export function AuthScreen({ onSignIn, onSignUp }: Props) {
 
   return (
     <div className="relative z-[1] grid h-app place-items-center px-5 safe-t safe-b safe-x">
+      {/* Смена темы доступна и до входа */}
+      <div className="absolute right-3 top-3">
+        <ThemeMenu />
+      </div>
       <div className="modal w-full max-w-[380px] rounded-xl3 p-6">
         <div className="mb-5 flex items-center gap-3">
           <div className="glass grid h-11 w-11 shrink-0 place-items-center rounded-xl2">
-            <IconLayers className="h-6 w-6 text-white" />
+            <IconLayers className="h-6 w-6 text-ink" />
           </div>
           <div>
             <div className="text-[18px] font-bold leading-none tracking-tight">
@@ -129,7 +134,7 @@ export function AuthScreen({ onSignIn, onSignUp }: Props) {
         <div className="text-dim mt-4 text-center text-[13px]">
           {mode === 'signin' ? 'Нет аккаунта?' : 'Уже есть аккаунт?'}{' '}
           <button
-            className="font-semibold text-white underline-offset-2 hover:underline"
+            className="font-semibold text-ink underline-offset-2 hover:underline"
             onClick={() => {
               setMode(mode === 'signin' ? 'signup' : 'signin')
               setError('')

@@ -108,7 +108,11 @@ function normalizeState(parsed: BoardState): BoardState {
     ...parsed,
     statuses: reconcileStatuses(parsed.statuses),
     modules,
-    tasks,
+    // гарантируем массив шагов у каждой задачи (миграция старых данных)
+    tasks: tasks.map((t) => ({
+      ...t,
+      steps: Array.isArray(t.steps) ? t.steps : [],
+    })),
     dayMarks: reconcileDayMarks(parsed.dayMarks),
   }
 }
@@ -420,6 +424,7 @@ export function useBoard(userId: string | null) {
           endDate: null,
           tags: [],
           statusIds: [],
+          steps: [],
           moduleId: '',
           createdAt: Date.now(),
           ...task,

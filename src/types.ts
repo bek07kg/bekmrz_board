@@ -15,6 +15,13 @@ export interface Module {
   createdAt: number
 }
 
+/** Шаг задачи (пункт чек-листа). Выполненные шаги формируют прогресс задачи. */
+export interface TaskStep {
+  id: string
+  title: string
+  done: boolean
+}
+
 /** Задача внутри модуля проекта. У задачи может быть несколько статусов одновременно. */
 export interface Task {
   id: string
@@ -23,7 +30,9 @@ export interface Task {
   moduleId: string
   title: string
   description: string
-  /** Прогресс 0..100 */
+  /** Шаги задачи (чек-лист). Если есть — прогресс считается по ним. */
+  steps: TaskStep[]
+  /** Прогресс 0..100 (авто из шагов, если они есть; иначе вручную) */
   progress: number
   /** ISO-дата начала, напр. "2026-07-10" */
   startDate: string | null

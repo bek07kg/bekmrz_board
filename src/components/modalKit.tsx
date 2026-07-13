@@ -1,8 +1,12 @@
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
 import type { ReactNode } from 'react'
 
-/** Затемнённый фон + стеклянная панель с spring-анимацией появления. */
+/** Затемнённый фон + стеклянная панель с spring-анимацией появления.
+ *  Рендерится порталом в <body>: иначе, если модалку открыть из-под элемента
+ *  с backdrop-filter (напр. шапка .glass), position:fixed привязывается к нему,
+ *  и затемнение перестаёт покрывать весь экран. */
 export function Scrim({
   children,
   onClose,
@@ -17,7 +21,7 @@ export function Scrim({
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
-  return (
+  return createPortal(
     <motion.div
       className="modal-scrim safe-t safe-b fixed inset-0 z-50 grid place-items-center p-3 sm:p-5"
       initial={{ opacity: 0 }}
@@ -35,7 +39,8 @@ export function Scrim({
       >
         {children}
       </motion.div>
-    </motion.div>
+    </motion.div>,
+    document.body,
   )
 }
 

@@ -123,11 +123,11 @@ export function Calendar({
               key={cell.iso}
               onClick={() => setOpenIso(cell.iso)}
               className={[
-                'relative flex min-h-[52px] cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border p-1 transition hover:border-white/25 hover:bg-white/[0.06] sm:min-h-[84px] sm:gap-2 sm:rounded-xl2 sm:p-1.5',
+                'relative flex min-h-[52px] cursor-pointer flex-col items-center justify-center gap-1 rounded-lg border p-1 transition hover:border-ink/25 hover:bg-ink/[0.06] sm:min-h-[84px] sm:gap-2 sm:rounded-xl2 sm:p-1.5',
                 cell.important
                   ? 'border-amber-300/40 bg-amber-300/[0.06]'
                   : cell.inMonth
-                    ? 'border-white/10 bg-white/[0.02]'
+                    ? 'border-ink/10 bg-ink/[0.02]'
                     : 'border-transparent bg-transparent opacity-40',
               ].join(' ')}
             >
@@ -138,7 +138,7 @@ export function Calendar({
                     <IconStar className="h-3.5 w-3.5 text-amber-300 sm:h-[17px] sm:w-[17px]" />
                   )}
                   {cell.reminder && (
-                    <IconBell className="h-3.5 w-3.5 text-white/75 sm:h-[17px] sm:w-[17px]" />
+                    <IconBell className="h-3.5 w-3.5 text-ink/75 sm:h-[17px] sm:w-[17px]" />
                   )}
                 </div>
               )}
@@ -148,9 +148,9 @@ export function Calendar({
                 className={[
                   'flex h-7 w-7 items-center justify-center rounded-full text-[13px] font-bold sm:h-9 sm:w-9 sm:text-[16px]',
                   cell.isToday
-                    ? 'bg-white text-black'
+                    ? 'bg-ink text-paper'
                     : cell.inMonth
-                      ? 'text-white'
+                      ? 'text-ink'
                       : 'text-dim',
                 ].join(' ')}
               >

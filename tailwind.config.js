@@ -16,14 +16,11 @@ export default {
         ],
       },
       colors: {
-        ink: {
-          0: '#070711',
-          1: '#0d0b1f',
-        },
-        accent: {
-          DEFAULT: '#e6e6ea',
-          2: '#8a8a90',
-        },
+        // Тематические токены: цвет зависит от активной темы (см. index.css).
+        // ink = передний план (текст/границы), paper = фон, accent = акцент.
+        ink: 'rgb(var(--ink) / <alpha-value>)',
+        paper: 'rgb(var(--paper) / <alpha-value>)',
+        accent: 'rgb(var(--accent-rgb) / <alpha-value>)',
       },
       borderRadius: {
         xl2: '18px',

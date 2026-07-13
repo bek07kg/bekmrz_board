@@ -7,6 +7,8 @@ import { Calendar } from './components/Calendar'
 import { TaskModal, type TaskTarget } from './components/TaskModal'
 import { ProjectModal, type ProjectTarget } from './components/ProjectModal'
 import { AuthScreen } from './components/AuthScreen'
+import { ThemeMenu } from './components/ThemeMenu'
+import { EnvBadge } from './components/EnvBadge'
 import {
   IconPlus,
   IconLayers,
@@ -123,6 +125,7 @@ export function App() {
     return (
       <>
         <Background />
+        <EnvBadge />
         <div className="relative z-[1] grid h-app place-items-center">
           <div className="text-dim text-sm">Загрузка…</div>
         </div>
@@ -133,6 +136,7 @@ export function App() {
     return (
       <>
         <Background />
+        <EnvBadge />
         <AuthScreen onSignIn={signIn} onSignUp={signUp} />
       </>
     )
@@ -141,6 +145,7 @@ export function App() {
   return (
     <>
       <Background />
+      <EnvBadge />
 
       {openProject ? (
         <ProjectPage
@@ -170,7 +175,7 @@ export function App() {
           <header className="glass mx-2.5 mb-1 mt-3 flex flex-wrap items-center gap-x-3 gap-y-2.5 rounded-xl3 px-4 py-3 sm:mx-4 sm:mt-3.5 sm:gap-4 sm:px-6 sm:py-4">
             <div className="flex items-center gap-3">
               <div className="glass grid h-10 w-10 shrink-0 place-items-center rounded-xl2">
-                <IconLayers className="h-[22px] w-[22px] text-white" />
+                <IconLayers className="h-[22px] w-[22px] text-ink" />
               </div>
               <div>
                 <div className="text-[17px] font-bold leading-none tracking-tight sm:text-[19px]">
@@ -211,6 +216,8 @@ export function App() {
               <IconPlus className="h-[17px] w-[17px]" />
               <span className="hidden sm:inline">Новый проект</span>
             </button>
+
+            <ThemeMenu />
 
             <button
               className="btn btn-ghost grid h-10 w-10 shrink-0 place-items-center rounded-xl2 p-0"
@@ -307,7 +314,7 @@ function HomeTab({
       onClick={onClick}
       className={[
         'flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-[13px] font-semibold transition',
-        active ? 'bg-white/10 text-white' : 'text-dim hover:text-white',
+        active ? 'bg-ink/10 text-ink' : 'text-dim hover:text-ink',
       ].join(' ')}
     >
       {icon}

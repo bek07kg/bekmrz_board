@@ -1,5 +1,12 @@
 const MS_DAY = 86_400_000
 
+/** Прогресс (0..100) по выполненным шагам. */
+export function stepsProgress(steps: { done: boolean }[]): number {
+  if (!steps.length) return 0
+  const done = steps.filter((s) => s.done).length
+  return Math.round((done / steps.length) * 100)
+}
+
 const MONTHS_SHORT = [
   'янв', 'фев', 'мар', 'апр', 'мая', 'июн',
   'июл', 'авг', 'сен', 'окт', 'ноя', 'дек',
@@ -38,6 +45,69 @@ export function formatDateShort(iso: string): string {
 /** "Июль 2026" */
 export function formatMonthYear(d: Date): string {
   return `${MONTHS_FULL[d.getMonth()]} ${d.getFullYear()}`
+}
+
+/** Русское склонение слова «день» по числу. */
+export function daysWord(n: number): string {
+  const a = Math.abs(n) % 100
+  const b = a % 10
+  if (a > 10 && a < 20) return 'дней'
+  if (b === 1) return 'день'
+  if (b >= 2 && b <= 4) return 'дня'
+  return 'дней'
+}
+
+export interface ProjectTimeInfo {
+  startLabel: string
+  endLabel: string
+  totalDays: number
+  /** дней до дедлайна (отрицательное = просрочено) */
+  remainingDays: number
+  /** доля прошедшего времени 0..100 */
+  percent: number
+  state: 'before' | 'active' | 'overdue'
+  /** готовая подпись: «осталось N дней» / «просрочено на N» / «старт через N» */
+  label: string
+}
+
+/** Отчёт по времени проекта (прогресс срока + сколько осталось до дедлайна). */
+export function projectTime(
+  startISO: string,
+  endISO: string,
+): ProjectTimeInfo {
+  const today = startOfDay(new Date()).getTime()
+  const start = parseISO(startISO).getTime()
+  const end = parseISO(endISO).getTime()
+  const denom = Math.max(MS_DAY, end - start)
+  const totalDays = Math.max(1, Math.round((end - start) / MS_DAY))
+  const remainingDays = Math.round((end - today) / MS_DAY)
+  const percent = Math.max(0, Math.min(100, Math.round(((today - start) / denom) * 100)))
+  const state: ProjectTimeInfo['state'] =
+    today < start ? 'before' : today > end ? 'overdue' : 'active'
+
+  let label: string
+  if (state === 'before') {
+    const toStart = Math.round((start - today) / MS_DAY)
+    label = `старт через ${toStart} ${daysWord(toStart)}`
+  } else if (state === 'overdue') {
+    const over = Math.abs(remainingDays)
+    label = `просрочено на ${over} ${daysWord(over)}`
+  } else {
+    label =
+      remainingDays === 0
+        ? 'последний день'
+        : `осталось ${remainingDays} ${daysWord(remainingDays)}`
+  }
+
+  return {
+    startLabel: formatDateShort(startISO),
+    endLabel: formatDateShort(endISO),
+    totalDays,
+    remainingDays,
+    percent,
+    state,
+    label,
+  }
 }
 
 /** "8 июля, ср" — заголовок дня. */

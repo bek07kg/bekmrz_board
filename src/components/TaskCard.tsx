@@ -2,7 +2,7 @@ import { memo } from 'react'
 import type { CSSProperties } from 'react'
 import type { Status, Task } from '../types'
 import { formatTaskDates, progressColor } from '../format'
-import { IconCalendar } from './Icons'
+import { IconCalendar, IconCheck } from './Icons'
 
 interface Props {
   task: Task
@@ -88,7 +88,14 @@ export const TaskCard = memo(function TaskCard({
       {/* Прогресс */}
       <div className="mb-1">
         <div className="text-dim mb-1.5 flex justify-between text-[11px]">
-          <span>Прогресс</span>
+          {(task.steps?.length ?? 0) > 0 ? (
+            <span className="flex items-center gap-1">
+              <IconCheck className="h-3 w-3" />
+              {task.steps.filter((s) => s.done).length}/{task.steps.length} шагов
+            </span>
+          ) : (
+            <span>Прогресс</span>
+          )}
           <span>{task.progress}%</span>
         </div>
         <div className="progress-track h-1.5 overflow-hidden rounded-full">
