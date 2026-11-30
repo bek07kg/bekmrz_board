@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100">
+  <defs><radialGradient id="t0" cx="30%" cy="18%" r="95%"><stop offset="0" stop-color="#26262c"/><stop offset=".55" stop-color="#0e0e12"/><stop offset="1" stop-color="#000"/></radialGradient></defs>
+  <rect width="100" height="100" rx="22.5" fill="url(#t0)"/>
+  <rect x=".75" y=".75" width="98.5" height="98.5" rx="22" fill="none" stroke="#fff" stroke-opacity=".08"/>
+  <g transform="translate(12 12) scale(.76)">
+      <g fill="none" stroke="#ffffff" stroke-linejoin="round" stroke-linecap="round" opacity=".45">
+        <path d="M50 47L88.8 63.07M50 47L66.07 85.8M50 47L33.93 85.8M50 47L11.2 63.07M50 47L11.2 30.93M50 47L33.93 8.2M50 47L66.07 8.2M50 47L88.8 30.93" stroke-width="1.6"/>
+        <path d="M88.8 63.07L66.07 85.8L33.93 85.8L11.2 63.07L11.2 30.93L33.93 8.2L66.07 8.2L88.8 30.93L88.8 63.07" stroke-width="2.4"/>
+        <path d="M77.72 58.48L61.48 74.72L38.52 74.72L22.28 58.48L22.28 35.52L38.52 19.28L61.48 19.28L77.72 35.52L77.72 58.48" stroke-width="1.8"/>
+      </g>
+      
+  <path d="M53.5 42L61 32L60 21M46.5 42L39 32L40 21M55 44.5L68 38L76 29M45 44.5L32 38L24 29M55 48.5L68 53L76 63M45 48.5L32 53L24 63M53.5 51L61 61L60 73M46.5 51L39 61L40 73" fill="none" stroke="#ffffff" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="50" cy="45" r="5" fill="#ffffff"/>
+  <ellipse cx="50" cy="57.5" rx="7.8" ry="9.8" fill="#ffffff"/></g>
+</svg>

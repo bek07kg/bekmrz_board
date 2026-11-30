@@ -1,0 +1,82 @@
+@layer theme, base, components, utilities;
+
+@layer components {
+  .mention-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    margin: 0 1px;
+    padding: 0 0.45rem;
+    border-radius: 0.45rem;
+    vertical-align: baseline;
+    font-size: 0.95em;
+    font-weight: 500;
+    line-height: 1.55;
+    color: #c4b5fd;
+    background: rgb(167 139 250 / 0.12);
+    border: 1px solid rgb(167 139 250 / 0.22);
+    transition: background 0.15s, color 0.15s;
+  }
+  .mention-chip:hover {
+    color: #fff;
+    background: rgb(167 139 250 / 0.25);
+  }
+
+  .mention-menu {
+    position: fixed;
+    z-index: 70;
+    width: 290px;
+    padding: 0.35rem;
+    border-radius: 1rem;
+    background: #141417;
+    border: 1px solid rgb(255 255 255 / 0.09);
+    box-shadow: 0 24px 60px -12px rgb(0 0 0 / 0.9);
+    animation: pop 0.12s ease-out;
+  }
+  .mention-menu-caption {
+    padding: 0.35rem 0.6rem 0.3rem;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgb(255 255 255 / 0.35);
+  }
+  .mention-menu > button {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.4rem 0.5rem;
+    border-radius: 0.65rem;
+    text-align: left;
+  }
+  .mention-menu > button.is-active {
+    background: rgb(255 255 255 / 0.07);
+  }
+  .mention-menu b {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .mention-menu small {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+    color: rgb(255 255 255 / 0.4);
+  }
+  .mention-menu-icon {
+    display: flex;
+    width: 1.8rem;
+    height: 1.8rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.55rem;
+    font-size: 14px;
+  }
+}

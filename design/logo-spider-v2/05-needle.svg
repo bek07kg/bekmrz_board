@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100">
+  <defs>
+  <linearGradient id="g0-m" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#f4f6fb"/>
+    <stop offset=".45" stop-color="#c9d0de"/>
+    <stop offset=".7" stop-color="#9aa3b6"/>
+    <stop offset="1" stop-color="#d9dee9"/>
+  </linearGradient>
+  <linearGradient id="g0-edge" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#fff" stop-opacity=".0"/>
+    <stop offset=".5" stop-color="#fff" stop-opacity=".55"/>
+    <stop offset="1" stop-color="#fff" stop-opacity=".0"/>
+  </linearGradient>
+  <linearGradient id="g0-dark" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#a7afc0"/>
+    <stop offset=".5" stop-color="#6f788c"/>
+    <stop offset="1" stop-color="#8c95a8"/>
+  </linearGradient>
+  <clipPath id="g0-left"><rect x="0" y="0" width="50" height="100"/></clipPath>
+  <filter id="g0-glow" x="-30%" y="-30%" width="160%" height="160%">
+    <feGaussianBlur stdDeviation="2.2" result="b"/>
+    <feColorMatrix in="b" type="matrix" values="0 0 0 0 0.75  0 0 0 0 0.8  0 0 0 0 0.95  0 0 0 .35 0"/>
+    <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+    <radialGradient id="g0-t" cx="30%" cy="18%" r="95%"><stop offset="0" stop-color="#26262c"/><stop offset=".55" stop-color="#0e0e12"/><stop offset="1" stop-color="#000"/></radialGradient>
+  </defs>
+  <rect width="100" height="100" rx="22.5" fill="url(#g0-t)"/><rect x=".75" y=".75" width="98.5" height="98.5" rx="22" fill="none" stroke="#fff" stroke-opacity=".08"/>
+  <g transform="translate(10 10) scale(.8)">
+      <g fill="url(#g0-m)" filter="url(#g0-glow)">
+        <path d="M54.3 34.1L65.11 20.27L60 3L62.89 19.73L51.7 31.9ZM48.3 31.9L37.11 19.73L40 3L34.89 20.27L45.7 34.1ZM54.64 37.57L76.69 27.71L84 9L75.31 26.29L53.36 34.43ZM46.64 34.43L24.69 26.29L16 9L23.31 27.71L45.36 37.57ZM53.4 44.59L77.16 52.83L88 80L78.84 51.17L54.6 41.41ZM45.4 41.41L21.16 51.17L12 80L22.84 52.83L46.6 44.59ZM51.57 47.92L62.73 64.27L59 96L65.27 63.73L54.43 46.08ZM45.57 46.08L34.73 63.73L41 96L37.27 64.27L48.43 47.92Z"/>
+        <path d="M50 28L54 33.5L50 39L46 33.5Z"/>
+        <path d="M50 40L54.5 49L50 88L45.5 49Z"/>
+      </g></g>
+</svg>

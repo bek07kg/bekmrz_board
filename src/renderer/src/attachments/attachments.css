@@ -1,0 +1,253 @@
+@layer theme, base, components, utilities;
+
+/* ═══════════════ Вложения: файлы, фото, видео ═══════════════ */
+
+@layer components {
+  .att {
+    position: relative;
+    border-radius: 1rem;
+  }
+  .att-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    gap: 0.6rem;
+  }
+  .att-full .att-grid {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 0.8rem;
+  }
+
+  .att-busy {
+    font-size: 11.5px;
+    color: rgb(255 255 255 / 0.5);
+    animation: att-pulse 1.2s ease-in-out infinite;
+  }
+
+  /* пустое состояние = большая зона для перетаскивания */
+  .att-empty {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 1.1rem;
+    border: 1.5px dashed rgb(255 255 255 / 0.12);
+    border-radius: 0.9rem;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: rgb(255 255 255 / 0.55);
+    text-align: left;
+    transition:
+      border-color 0.15s,
+      background 0.15s;
+  }
+  .att-empty:hover {
+    border-color: rgb(255 255 255 / 0.25);
+    background: rgb(255 255 255 / 0.02);
+  }
+  .att-full .att-empty {
+    flex-direction: column;
+    text-align: center;
+    padding: 3.5rem 1rem;
+    font-size: 13.5px;
+  }
+
+  /* подсветка при перетаскивании файлов */
+  .att-drop {
+    position: absolute;
+    inset: -6px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    border: 2px dashed rgb(167 139 250 / 0.8);
+    border-radius: 1rem;
+    background: rgb(20 18 28 / 0.88);
+    color: #ddd6fe;
+    font-size: 13.5px;
+    font-weight: 500;
+    pointer-events: none;
+    animation: fade 0.12s ease-out;
+  }
+
+  /* плитка */
+  .att-tile {
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgb(255 255 255 / 0.07);
+    border-radius: 0.85rem;
+    background: rgb(255 255 255 / 0.025);
+    transition:
+      border-color 0.15s,
+      transform 0.15s;
+  }
+  .att-tile:hover {
+    border-color: rgb(255 255 255 / 0.16);
+  }
+  .att-preview {
+    position: relative;
+    display: flex;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: #0c0c0f;
+    cursor: zoom-in;
+  }
+  .att-preview:disabled {
+    cursor: default;
+  }
+  .att-preview img,
+  .att-preview video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+  .att-icon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    color: rgb(255 255 255 / 0.4);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+  }
+  .att-play {
+    position: absolute;
+    display: flex;
+    width: 34px;
+    height: 34px;
+    align-items: center;
+    justify-content: center;
+    padding-left: 2px;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 0.55);
+    color: #fff;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.25);
+    backdrop-filter: blur(4px);
+  }
+  .att-duration {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: rgb(0 0 0 / 0.65);
+    color: #fff;
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .att-caption {
+    padding: 0.4rem 0.55rem 0.45rem;
+  }
+  .att-actions {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 0.6rem;
+    background: rgb(12 12 15 / 0.85);
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08);
+    backdrop-filter: blur(6px);
+    opacity: 0;
+    transform: translateY(-2px);
+    transition:
+      opacity 0.12s,
+      transform 0.12s;
+  }
+  .att-tile:hover .att-actions,
+  .att-actions:focus-within {
+    opacity: 1;
+    transform: none;
+  }
+  .att-actions button {
+    display: flex;
+    width: 24px;
+    height: 24px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.45rem;
+    color: rgb(255 255 255 / 0.7);
+  }
+  .att-actions button:hover {
+    background: rgb(255 255 255 / 0.1);
+    color: #fff;
+  }
+
+  /* просмотр на весь экран */
+  .att-lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    display: flex;
+    flex-direction: column;
+    background: rgb(0 0 0 / 0.92);
+    backdrop-filter: blur(6px);
+    animation: fade 0.15s ease-out;
+  }
+  .att-lb-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.8rem 1rem 0.8rem 1.4rem;
+  }
+  .att-lb-stage {
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4.5rem 1.5rem;
+  }
+  .att-lb-stage img,
+  .att-lb-stage video {
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 0.6rem;
+    box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.9);
+    animation: pop 0.18s ease-out;
+  }
+  .att-lb-stage video {
+    background: #000;
+  }
+  .att-lb-audio {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.2rem;
+    width: min(520px, 100%);
+  }
+  .att-lb-audio audio {
+    width: 100%;
+  }
+  .att-lb-nav {
+    position: absolute;
+    top: 50%;
+    display: flex;
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.06);
+    color: rgb(255 255 255 / 0.8);
+    transform: translateY(-50%);
+    transition: background 0.15s;
+  }
+  .att-lb-nav:hover {
+    background: rgb(255 255 255 / 0.14);
+    color: #fff;
+  }
+}
+
+@keyframes att-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64">
+  <defs><radialGradient id="t0" cx="28%" cy="18%" r="95%">
+      <stop offset="0" stop-color="#26262c"/><stop offset=".55" stop-color="#0e0e12"/><stop offset="1" stop-color="#000"/>
+    </radialGradient></defs>
+  <rect width="64" height="64" rx="14.5" fill="url(#t0)"/>
+  <rect x=".5" y=".5" width="63" height="63" rx="14" fill="none" stroke="#fff" stroke-opacity=".09"/>
+  <g transform="translate(6.4 6.4) scale(.8)">
+      <g fill="none" stroke="#fff" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M32 27L32 5M36.33 29.5L55.38 18.5M36.33 34.5L55.38 45.5M32 37L32 59M27.67 34.5L8.62 45.5M27.67 29.5L8.62 18.5" stroke-width="3" opacity=".55"/>
+        <path d="M32 5L55.38 18.5L55.38 45.5L32 59L8.62 45.5L8.62 18.5L32 5Z" stroke-width="3.6"/>
+        <path d="M32 14L47.59 23L47.59 41L32 50L16.41 41L16.41 23L32 14Z" stroke-width="3.2" opacity=".75"/>
+        <path d="M32 22.5L40.23 27.25L40.23 36.75L32 41.5L23.77 36.75L23.77 27.25L32 22.5Z" stroke-width="3" opacity=".55"/>
+      </g>
+      <circle cx="32" cy="5" r="3.4" fill="#fff"/><circle cx="55.38" cy="18.5" r="3.4" fill="#fff"/><circle cx="55.38" cy="45.5" r="3.4" fill="#fff"/><circle cx="32" cy="59" r="3.4" fill="#fff"/><circle cx="8.62" cy="45.5" r="3.4" fill="#fff"/><circle cx="8.62" cy="18.5" r="3.4" fill="#fff"/>
+      <circle cx="32" cy="32" r="3.6" fill="#fff"/></g>
+</svg>

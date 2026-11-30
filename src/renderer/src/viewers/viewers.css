@@ -1,0 +1,1453 @@
+@layer theme, base, components, utilities;
+
+/* ═══════════════ Просмотр файлов внутри программы ═══════════════ */
+
+@layer components {
+  /* ── Полноэкранный просмотрщик ── */
+  .fv {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: flex;
+    flex-direction: column;
+    background: rgb(0 0 0 / 0.93);
+    backdrop-filter: blur(6px);
+    animation: fade 0.15s ease-out;
+    color: #fff;
+  }
+  /* ── Вкладки открытых файлов (как в редакторе кода) ── */
+  .file-tabs {
+    display: flex;
+    gap: 0.25rem;
+    overflow-x: auto;
+    padding: 0 1.5rem 0.6rem;
+    scrollbar-width: none;
+  }
+  .file-tab {
+    display: flex;
+    max-width: 240px;
+    flex-shrink: 0;
+    cursor: pointer;
+    align-items: center;
+    gap: 0.45rem;
+    height: 2.1rem;
+    padding: 0 0.35rem 0 0.75rem;
+    border: 1px solid rgb(255 255 255 / 0.06);
+    border-radius: 0.7rem;
+    background: rgb(255 255 255 / 0.025);
+    color: rgb(255 255 255 / 0.55);
+    font-size: 12.5px;
+    transition:
+      background 0.15s,
+      color 0.15s;
+  }
+  .file-tab:hover {
+    background: rgb(255 255 255 / 0.06);
+    color: rgb(255 255 255 / 0.85);
+  }
+  .file-tab.is-active {
+    border-color: rgb(255 255 255 / 0.16);
+    background: rgb(255 255 255 / 0.1);
+    color: #fff;
+  }
+  .file-tab-x {
+    display: flex;
+    width: 1.4rem;
+    height: 1.4rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.45rem;
+    color: rgb(255 255 255 / 0.4);
+  }
+  .file-tab-x:hover {
+    background: rgb(255 255 255 / 0.12);
+    color: #fff;
+  }
+
+  /* ── Файл вкладкой внутри экрана паука ── */
+  .fv-dock {
+    display: flex;
+    height: 100%;
+    flex-direction: column;
+    color: #fff;
+  }
+  .fv-dock .fv-bar {
+    padding: 0.3rem 1.5rem 0.6rem;
+  }
+  .fv-dock .fv-stage {
+    padding: 0 1.5rem 1.25rem;
+  }
+  .fv-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.8rem 1rem 0.8rem 1.4rem;
+  }
+  .fv-stage {
+    position: relative;
+    display: flex;
+    min-height: 0;
+    flex: 1;
+    align-items: stretch;
+    justify-content: center;
+    padding: 0 1rem 1rem;
+  }
+  .fv-stage.has-nav {
+    padding: 0 4.25rem 1rem;
+  }
+  .fv-stage > * {
+    min-width: 0;
+    flex: 1;
+  }
+  .fv-nav {
+    position: absolute;
+    top: 50%;
+    z-index: 5;
+    display: flex;
+    width: 44px;
+    height: 44px;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.06);
+    color: rgb(255 255 255 / 0.8);
+    transform: translateY(-50%);
+    transition: background 0.15s;
+  }
+  .fv-nav:hover {
+    background: rgb(255 255 255 / 0.14);
+    color: #fff;
+  }
+
+  .fv-center {
+    display: flex;
+    height: 100%;
+    min-height: 120px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 1.5rem;
+  }
+
+  /* ── Панель вида с инструментами ── */
+  .fv-pane {
+    display: flex;
+    height: 100%;
+    min-height: 0;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid rgb(255 255 255 / 0.07);
+    border-radius: 0.9rem;
+    background: #0b0b0e;
+    animation: pop 0.18s ease-out;
+  }
+  .fv-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.6rem;
+    padding: 0.35rem 0.55rem;
+    border-bottom: 1px solid rgb(255 255 255 / 0.06);
+    background: rgb(255 255 255 / 0.02);
+  }
+  .fv-pane-body {
+    position: relative;
+    min-height: 0;
+    flex: 1;
+  }
+  .fv-scroll {
+    position: absolute;
+    inset: 0;
+    overflow: auto;
+  }
+  .fv-tool {
+    display: inline-flex;
+    height: 1.85rem;
+    min-width: 1.85rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 0 0.4rem;
+    border-radius: 0.55rem;
+    color: rgb(255 255 255 / 0.62);
+    font-size: 12px;
+    transition: all 0.12s;
+  }
+  .fv-tool:hover:not(:disabled) {
+    background: rgb(255 255 255 / 0.08);
+    color: #fff;
+  }
+  .fv-tool.is-on {
+    background: rgb(167 139 250 / 0.16);
+    color: #ddd6fe;
+  }
+  .fv-tool:disabled {
+    opacity: 0.35;
+  }
+  .fv-tool-pct {
+    min-width: 3.2rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .fv-tool-note {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0 0.3rem;
+    font-size: 12px;
+    color: rgb(255 255 255 / 0.42);
+    white-space: nowrap;
+  }
+  .fv-seg {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 0.65rem;
+    background: rgb(255 255 255 / 0.05);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  }
+  .fv-seg button {
+    height: 1.65rem;
+    padding: 0 0.7rem;
+    border-radius: 0.5rem;
+    font-size: 12.5px;
+    color: rgb(255 255 255 / 0.55);
+    transition: all 0.12s;
+  }
+  .fv-seg button:hover {
+    color: #fff;
+  }
+  .fv-seg button.is-on {
+    background: rgb(255 255 255 / 0.12);
+    color: #fff;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+  }
+  .fv-check {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0 0.4rem;
+    font-size: 12px;
+    color: rgb(255 255 255 / 0.55);
+    cursor: pointer;
+  }
+  .fv-check input {
+    accent-color: #a78bfa;
+  }
+  .fv-more {
+    padding: 0.6rem 1rem;
+    font-size: 12px;
+    color: rgb(255 255 255 / 0.4);
+  }
+
+  /* ── Картинка с зумом ── */
+  .fv-zoom {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    cursor: grab;
+    touch-action: none;
+  }
+  .fv-zoom:active {
+    cursor: grabbing;
+  }
+  .fv-zoom img {
+    position: absolute;
+    left: 0;
+    top: 0;
+    max-width: none;
+    transform-origin: 0 0;
+    user-select: none;
+    box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.9);
+  }
+  .fv-checker {
+    background-color: #1a1a20;
+    background-image:
+      conic-gradient(#24242c 25%, transparent 0 50%, #24242c 0 75%, transparent 0);
+    background-size: 16px 16px;
+  }
+
+  /* ── Видео и аудио ── */
+  .fv-media {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+  }
+  .fv-media video {
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 0.6rem;
+    background: #000;
+    box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.9);
+    animation: pop 0.18s ease-out;
+  }
+  .fv-audio {
+    display: flex;
+    width: min(520px, 100%);
+    flex-direction: column;
+    align-items: center;
+    gap: 1.1rem;
+  }
+  .fv-audio audio {
+    width: 100%;
+  }
+
+  /* ── Код ── */
+  .fv-code {
+    min-width: max-content;
+    padding: 0.6rem 0 2rem;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: #d6d3e4;
+    tab-size: 4;
+  }
+  .fv-code.is-wrap {
+    min-width: 0;
+  }
+  .fv-ln {
+    display: flex;
+  }
+  .fv-ln:hover {
+    background: rgb(255 255 255 / 0.025);
+  }
+  .fv-no {
+    position: sticky;
+    left: 0;
+    flex-shrink: 0;
+    width: calc(var(--fv-digits, 3) * 1ch + 1.6rem);
+    padding-right: 0.9rem;
+    text-align: right;
+    color: rgb(255 255 255 / 0.2);
+    background: #0b0b0e;
+    user-select: none;
+  }
+  .fv-lc {
+    padding-right: 1.5rem;
+    white-space: pre;
+  }
+  .fv-code.is-wrap .fv-lc {
+    min-width: 0;
+    flex: 1;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* токены подсветки */
+  .tk-c {
+    color: #6b6880;
+    font-style: italic;
+  }
+  .tk-s {
+    color: #a5d6a7;
+  }
+  .tk-n {
+    color: #f5b37a;
+  }
+  .tk-k {
+    color: #c4a8ff;
+  }
+  .tk-t {
+    color: #7dd3fc;
+  }
+  .tk-f {
+    color: #8fb8ff;
+  }
+  .tk-p {
+    color: #93c5fd;
+  }
+  .tk-a {
+    color: #f0abfc;
+  }
+  .tk-g {
+    color: #fda4af;
+  }
+  .tk-m {
+    color: #fcd34d;
+  }
+  .tk-v {
+    color: #fdba74;
+  }
+  .tk-add {
+    color: #86efac;
+    background: rgb(34 197 94 / 0.08);
+  }
+  .tk-del {
+    color: #fca5a5;
+    background: rgb(239 68 68 / 0.08);
+  }
+
+  /* ── Markdown ── */
+  .fv-md {
+    max-width: 820px;
+    margin: 0 auto;
+    padding: 2rem 2.2rem 4rem;
+    font-size: 15px;
+    line-height: 1.7;
+    color: rgb(255 255 255 / 0.84);
+  }
+  .fv-md h1,
+  .fv-md h2,
+  .fv-md h3,
+  .fv-md h4,
+  .fv-md h5,
+  .fv-md h6 {
+    margin: 1.6em 0 0.6em;
+    font-weight: 650;
+    line-height: 1.3;
+    color: #fff;
+  }
+  .fv-md h1 {
+    font-size: 1.9em;
+    padding-bottom: 0.3em;
+    border-bottom: 1px solid rgb(255 255 255 / 0.08);
+  }
+  .fv-md h2 {
+    font-size: 1.45em;
+    padding-bottom: 0.25em;
+    border-bottom: 1px solid rgb(255 255 255 / 0.06);
+  }
+  .fv-md h3 {
+    font-size: 1.2em;
+  }
+  .fv-md > :first-child {
+    margin-top: 0;
+  }
+  .fv-md p,
+  .fv-md ul,
+  .fv-md ol,
+  .fv-md blockquote,
+  .fv-md pre,
+  .fv-md .md-table {
+    margin: 0 0 1em;
+  }
+  .fv-md ul {
+    padding-left: 1.5em;
+    list-style: disc;
+  }
+  .fv-md ol {
+    padding-left: 1.6em;
+    list-style: decimal;
+  }
+  .fv-md li + li {
+    margin-top: 0.25em;
+  }
+  .fv-md li > ul,
+  .fv-md li > ol {
+    margin: 0.25em 0 0;
+  }
+  .fv-md li.md-task {
+    list-style: none;
+    margin-left: -1.3em;
+  }
+  .fv-md li.md-task input {
+    margin-right: 0.4em;
+    accent-color: #a78bfa;
+  }
+  .fv-md a {
+    color: #c4b5fd;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .fv-md code {
+    padding: 0.12em 0.38em;
+    border-radius: 0.35em;
+    background: rgb(255 255 255 / 0.07);
+    font-family: var(--font-mono);
+    font-size: 0.87em;
+  }
+  .fv-md pre.md-code {
+    overflow: auto;
+    padding: 0.9em 1.1em;
+    border-radius: 0.7em;
+    background: rgb(255 255 255 / 0.04);
+    border: 1px solid rgb(255 255 255 / 0.06);
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .fv-md pre.md-code code {
+    padding: 0;
+    background: none;
+    font-size: inherit;
+  }
+  .fv-md blockquote {
+    padding: 0.1em 1em;
+    border-left: 3px solid rgb(167 139 250 / 0.5);
+    color: rgb(255 255 255 / 0.6);
+  }
+  .fv-md hr {
+    margin: 2em 0;
+    border: 0;
+    border-top: 1px solid rgb(255 255 255 / 0.1);
+  }
+  .fv-md img {
+    max-width: 100%;
+    border-radius: 0.5em;
+  }
+  .fv-md mark {
+    background: rgb(250 204 21 / 0.25);
+    color: inherit;
+  }
+  .fv-md .md-table {
+    overflow-x: auto;
+  }
+  .fv-md table {
+    border-collapse: collapse;
+    font-size: 0.92em;
+  }
+  .fv-md th,
+  .fv-md td {
+    padding: 0.4em 0.8em;
+    border: 1px solid rgb(255 255 255 / 0.1);
+  }
+  .fv-md th {
+    background: rgb(255 255 255 / 0.05);
+    font-weight: 600;
+  }
+
+  .fv-html-frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #fff;
+  }
+
+  /* ── Таблица (CSV, Excel) ── */
+  .fv-grid table {
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 12.5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .fv-grid th,
+  .fv-grid td {
+    max-width: 360px;
+    padding: 0.3rem 0.6rem;
+    border-right: 1px solid rgb(255 255 255 / 0.06);
+    border-bottom: 1px solid rgb(255 255 255 / 0.06);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: left;
+    color: rgb(255 255 255 / 0.82);
+  }
+  .fv-grid td.is-num {
+    text-align: right;
+  }
+  .fv-grid thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #15151b;
+    font-weight: 500;
+    color: rgb(255 255 255 / 0.45);
+    text-align: center;
+  }
+  .fv-grid thead tr.fv-grid-head th {
+    color: #fff;
+    font-weight: 600;
+    text-align: left;
+  }
+  .fv-grid thead tr.fv-grid-letters + tr.fv-grid-head th {
+    top: 1.85rem;
+  }
+  .fv-grid tbody th {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    min-width: 2.6rem;
+    background: #121217;
+    font-weight: 400;
+    color: rgb(255 255 255 / 0.3);
+    text-align: right;
+  }
+  .fv-grid thead th:first-child {
+    left: 0;
+    z-index: 3;
+  }
+  .fv-grid tbody tr:hover td {
+    background: rgb(255 255 255 / 0.03);
+  }
+  .fv-sheet-tabs {
+    display: flex;
+    flex-shrink: 0;
+    gap: 2px;
+    overflow-x: auto;
+    padding: 0.35rem 0.5rem;
+    border-top: 1px solid rgb(255 255 255 / 0.06);
+    background: rgb(255 255 255 / 0.02);
+  }
+  .fv-sheet-tabs button {
+    height: 1.7rem;
+    padding: 0 0.8rem;
+    border-radius: 0.5rem;
+    font-size: 12.5px;
+    color: rgb(255 255 255 / 0.55);
+    white-space: nowrap;
+  }
+  .fv-sheet-tabs button:hover {
+    background: rgb(255 255 255 / 0.06);
+    color: #fff;
+  }
+  .fv-sheet-tabs button.is-on {
+    background: rgb(52 211 153 / 0.14);
+    color: #a7f3d0;
+  }
+
+  /* ── PDF ── */
+  .fv-pdf {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 24px 40px;
+    background: #141418;
+  }
+  .fv-pdf-page {
+    position: relative;
+    flex-shrink: 0;
+    background: #fff;
+    box-shadow: 0 10px 30px -10px rgb(0 0 0 / 0.8);
+  }
+  .fv-pdf-page canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .fv-pdf-no {
+    position: absolute;
+    right: -2.1rem;
+    bottom: 0;
+    font-size: 11px;
+    color: rgb(255 255 255 / 0.25);
+  }
+  .fv-pdf-err {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #b91c1c;
+    font-size: 13px;
+  }
+  .fv-page-input {
+    width: 3rem;
+    height: 1.7rem;
+    padding: 0 0.4rem;
+    border-radius: 0.5rem;
+    background: rgb(255 255 255 / 0.06);
+    border: 1px solid rgb(255 255 255 / 0.08);
+    color: #fff;
+    font-size: 12.5px;
+    text-align: center;
+    outline: none;
+  }
+  .fv-page-input:focus {
+    border-color: rgb(167 139 250 / 0.6);
+  }
+
+  /* ── Word ── */
+  .fv-paper-bg {
+    background: #141418;
+  }
+  .fv-doc {
+    max-width: 860px;
+    min-height: calc(100% - 3rem);
+    margin: 1.5rem auto 3rem;
+    padding: 3.2rem 3.6rem;
+    border-radius: 4px;
+    background: #fff;
+    color: #1f1f23;
+    font-family: Calibri, 'Segoe UI', Arial, sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    box-shadow: 0 20px 60px -20px rgb(0 0 0 / 0.9);
+  }
+  .fv-doc h1,
+  .fv-doc h2,
+  .fv-doc h3,
+  .fv-doc h4 {
+    margin: 1.2em 0 0.5em;
+    font-weight: 650;
+    line-height: 1.25;
+    color: #111;
+  }
+  .fv-doc h1 {
+    font-size: 1.8em;
+  }
+  .fv-doc h2 {
+    font-size: 1.4em;
+  }
+  .fv-doc h3 {
+    font-size: 1.15em;
+  }
+  .fv-doc p {
+    margin: 0 0 0.7em;
+  }
+  .fv-doc ul {
+    padding-left: 1.6em;
+    list-style: disc;
+    margin-bottom: 0.7em;
+  }
+  .fv-doc ol {
+    padding-left: 1.6em;
+    list-style: decimal;
+    margin-bottom: 0.7em;
+  }
+  .fv-doc a {
+    color: #4f46e5;
+    text-decoration: underline;
+  }
+  .fv-doc img {
+    max-width: 100%;
+    height: auto;
+  }
+  .fv-doc table {
+    margin: 0.6em 0 1em;
+    border-collapse: collapse;
+  }
+  .fv-doc td,
+  .fv-doc th {
+    padding: 0.35em 0.6em;
+    border: 1px solid #d4d4d8;
+    vertical-align: top;
+  }
+
+  /* ── PowerPoint ── */
+  .fv-slides {
+    display: flex;
+    max-width: 920px;
+    margin: 0 auto;
+    flex-direction: column;
+    gap: 0.8rem;
+    padding: 1.2rem 1.2rem 3rem;
+  }
+  .fv-slide-cover {
+    align-self: center;
+    margin-bottom: 0.4rem;
+    text-align: center;
+  }
+  .fv-slide-cover img {
+    max-height: 320px;
+    border-radius: 0.6rem;
+    box-shadow: 0 20px 50px -20px rgb(0 0 0 / 0.9);
+  }
+  .fv-slide-cover figcaption {
+    margin-top: 0.4rem;
+    font-size: 11.5px;
+    color: rgb(255 255 255 / 0.35);
+  }
+  .fv-slide {
+    display: flex;
+    gap: 0.9rem;
+    padding: 1rem 1.1rem;
+    border: 1px solid rgb(255 255 255 / 0.07);
+    border-radius: 0.9rem;
+    background: rgb(255 255 255 / 0.025);
+  }
+  .fv-slide-no {
+    display: flex;
+    width: 2rem;
+    height: 2rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.55rem;
+    background: rgb(251 146 60 / 0.12);
+    color: #fdba74;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .fv-slide h3 {
+    margin: 0.2rem 0 0.4rem;
+    font-size: 15.5px;
+    font-weight: 600;
+    color: #fff;
+  }
+  .fv-slide ul {
+    padding-left: 1.2rem;
+    list-style: disc;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: rgb(255 255 255 / 0.7);
+  }
+  .fv-slide-imgs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.6rem;
+  }
+  .fv-slide-imgs img {
+    max-height: 150px;
+    max-width: 260px;
+    border-radius: 0.45rem;
+    background: #fff;
+    object-fit: contain;
+  }
+
+  /* ── Боковая панель (слои PSD, артборды) ── */
+  .fv-side {
+    width: 260px;
+    flex-shrink: 0;
+    overflow-y: auto;
+    padding: 0.6rem 0.4rem;
+    border: 1px solid rgb(255 255 255 / 0.07);
+    border-radius: 0.9rem;
+    background: #0b0b0e;
+  }
+  .fv-side-title {
+    padding: 0.2rem 0.6rem 0.5rem;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgb(255 255 255 / 0.38);
+  }
+  .fv-layer {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    height: 1.75rem;
+    padding-right: 0.5rem;
+    border-radius: 0.45rem;
+    font-size: 12.5px;
+    color: rgb(255 255 255 / 0.68);
+  }
+  .fv-layer:hover {
+    background: rgb(255 255 255 / 0.04);
+  }
+  .fv-layer.is-hidden {
+    color: rgb(255 255 255 / 0.3);
+  }
+
+  /* ── 3D ── */
+  .fv-3d {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(900px 500px at 50% 30%, rgb(167 139 250 / 0.08), transparent 70%),
+      #0b0b0e;
+  }
+  .fv-3d canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    outline: none;
+  }
+
+  /* ── Архив ── */
+  .fv-zip {
+    padding: 0.5rem 0 2rem;
+    font-size: 13px;
+  }
+  .fv-zip-row {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    height: 1.9rem;
+    padding-right: 1rem;
+    color: rgb(255 255 255 / 0.78);
+  }
+  .fv-zip-row:hover {
+    background: rgb(255 255 255 / 0.03);
+  }
+  .fv-zip-size,
+  .fv-zip-date {
+    flex-shrink: 0;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+    color: rgb(255 255 255 / 0.38);
+  }
+  .fv-zip-size {
+    width: 5.5rem;
+    text-align: right;
+  }
+
+  /* ── Неизвестный формат ── */
+  .fv-unknown {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 2rem;
+    animation: pop 0.18s ease-out;
+  }
+  .fv-unknown-icon {
+    display: flex;
+    width: 92px;
+    height: 112px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    border-radius: 0.9rem;
+    background: rgb(255 255 255 / 0.04);
+    color: rgb(255 255 255 / 0.45);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+  }
+}
+
+/* ═══ ER-диаграмма ═══
+   Вне @layer: стили @xyflow лежат в слое xyflow, который по порядку старше components и перебил бы эти правила. */
+.er-wrap {
+  position: absolute;
+  inset: 0;
+}
+.er-flow {
+  background: #0b0b0e;
+}
+.er-markers {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+.er-mk {
+  fill: none;
+  stroke: rgb(167 139 250 / 0.6);
+  stroke-width: 1.4;
+}
+.er-mk-hl {
+  fill: none;
+  stroke: #ddd6fe;
+  stroke-width: 1.6;
+}
+.er-toolbar {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 0.7rem;
+  background: rgb(12 12 16 / 0.88);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.08);
+  backdrop-filter: blur(6px);
+}
+.er-search {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0 0.5rem;
+}
+.er-search input {
+  width: 210px;
+  height: 1.75rem;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: #fff;
+  font-size: 12.5px;
+}
+.er-search input::placeholder {
+  color: rgb(255 255 255 / 0.3);
+}
+.er-table {
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  border-radius: 10px;
+  background: #15141c;
+  box-shadow: 0 12px 30px -12px rgb(0 0 0 / 0.9);
+  font-size: 12px;
+  transition:
+    opacity 0.15s,
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.er-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 34px;
+  padding: 0 0.7rem;
+  background: linear-gradient(180deg, rgb(139 92 246 / 0.28), rgb(139 92 246 / 0.14));
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+  font-weight: 600;
+  font-size: 13px;
+  color: #f3f0ff;
+  cursor: grab;
+}
+.er-count {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: rgb(255 255 255 / 0.4);
+}
+.er-cols {
+  padding: 6px 0;
+}
+.er-col {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 22px;
+  padding: 0 0.65rem 0 0.45rem;
+  color: rgb(255 255 255 / 0.78);
+}
+.er-col.er-empty {
+  color: rgb(255 255 255 / 0.3);
+  font-style: italic;
+}
+.er-col:hover {
+  background: rgb(255 255 255 / 0.04);
+}
+.er-icon {
+  display: inline-flex;
+  width: 14px;
+  flex-shrink: 0;
+  justify-content: center;
+}
+.er-col.is-pk .er-icon {
+  color: #fcd34d;
+}
+.er-col.is-fk .er-icon {
+  color: #93c5fd;
+}
+.er-col.is-pk .er-name {
+  font-weight: 600;
+  color: #fff;
+}
+.er-name {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.er-name sup {
+  margin-left: 2px;
+  font-size: 8.5px;
+  color: #6ee7b7;
+}
+.er-type {
+  max-width: 55%;
+  flex-shrink: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: rgb(255 255 255 / 0.38);
+}
+.react-flow .er-h {
+  width: 6px;
+  height: 6px;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  opacity: 0;
+  pointer-events: none;
+}
+.er-node.is-dim .er-table {
+  opacity: 0.28;
+}
+.er-node.is-near .er-table {
+  border-color: rgb(167 139 250 / 0.45);
+}
+.er-node.is-active .er-table {
+  border-color: rgb(196 181 253 / 0.9);
+  box-shadow:
+    0 0 0 3px rgb(139 92 246 / 0.25),
+    0 12px 30px -12px rgb(0 0 0 / 0.9);
+}
+.react-flow .er-edge path.react-flow__edge-path {
+  stroke: rgb(167 139 250 / 0.5);
+  stroke-width: 1.5;
+  transition: opacity 0.15s;
+}
+.react-flow .er-edge.is-hl path.react-flow__edge-path {
+  stroke: #ddd6fe;
+  stroke-width: 2.2;
+}
+.react-flow .er-edge.is-dim {
+  opacity: 0.12;
+}
+.er-minimap {
+  background: #0e0e13 !important;
+  border-radius: 0.6rem;
+  overflow: hidden;
+}
+
+/* мини-схема (SVG) */
+.er-mini {
+  width: 100%;
+  height: 100%;
+}
+.er-mini-edge {
+  fill: none;
+  stroke: rgb(167 139 250 / 0.55);
+  stroke-width: 3;
+}
+.er-mini-table {
+  fill: #17161f;
+  stroke: rgb(255 255 255 / 0.18);
+  stroke-width: 2;
+}
+.er-mini-head {
+  fill: rgb(139 92 246 / 0.35);
+}
+.er-mini-title {
+  fill: #f3f0ff;
+  font-size: 15px;
+  font-weight: 600;
+  font-family: var(--font-sans);
+}
+.er-mini-col,
+.er-mini-pk,
+.er-mini-fk {
+  font-size: 12.5px;
+  font-family: var(--font-sans);
+  fill: rgb(255 255 255 / 0.6);
+}
+.er-mini-pk {
+  fill: #fcd34d;
+  font-weight: 600;
+}
+.er-mini-fk {
+  fill: #93c5fd;
+}
+.er-mini-bar {
+  fill: rgb(255 255 255 / 0.16);
+}
+.er-mini-pkbar {
+  fill: rgb(252 211 77 / 0.6);
+}
+.er-mini-fkbar {
+  fill: rgb(147 197 253 / 0.55);
+}
+
+@layer components {
+  /* ═══ Превью (плитки, карточки) ═══ */
+  .fv-th {
+    position: relative;
+    display: flex;
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: #0c0c0f;
+  }
+  .fv-th-icon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    color: rgb(255 255 255 / 0.4);
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+  }
+  .fv-th-img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+  }
+  .fv-th-img.is-cover {
+    object-fit: cover;
+  }
+  .fv-th-img.is-paper {
+    object-fit: cover;
+    object-position: top;
+    background: #fff;
+  }
+  .fv-th-card .fv-th-img.is-paper {
+    width: auto;
+    max-width: 92%;
+    height: calc(100% - 16px);
+    margin-top: 16px;
+    align-self: flex-start;
+    object-fit: cover;
+    object-position: top;
+    box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.9);
+  }
+  .fv-th-img.is-checker {
+    background-color: #15151a;
+    background-image: conic-gradient(#1d1d23 25%, transparent 0 50%, #1d1d23 0 75%, transparent 0);
+    background-size: 14px 14px;
+  }
+  .fv-th-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+  }
+  .fv-th-card .fv-th-video {
+    object-fit: contain;
+    background: #000;
+  }
+  .fv-th-play {
+    position: absolute;
+    display: flex;
+    width: 34px;
+    height: 34px;
+    align-items: center;
+    justify-content: center;
+    padding-left: 2px;
+    border-radius: 50%;
+    background: rgb(0 0 0 / 0.55);
+    color: #fff;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.25);
+    backdrop-filter: blur(4px);
+  }
+  .fv-th-code {
+    align-self: stretch;
+    width: 100%;
+    margin: 0;
+    padding: 0.55rem 0.7rem;
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    line-height: 1.45;
+    color: #cfcbe0;
+    white-space: pre;
+    text-align: left;
+    -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent);
+    mask-image: linear-gradient(180deg, #000 70%, transparent);
+  }
+  .fv-th-card .fv-th-code {
+    font-size: 11px;
+    padding: 0.8rem 1rem;
+  }
+  .fv-th-md {
+    align-self: stretch;
+    width: 100%;
+    padding: 0.6rem 0.8rem;
+    overflow: hidden;
+    font-size: 9.5px;
+    line-height: 1.45;
+    color: rgb(255 255 255 / 0.7);
+    text-align: left;
+    -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent);
+    mask-image: linear-gradient(180deg, #000 70%, transparent);
+  }
+  .fv-th-card .fv-th-md {
+    font-size: 12px;
+    padding: 0.9rem 1.1rem;
+  }
+  .fv-th-md h1,
+  .fv-th-md h2,
+  .fv-th-md h3 {
+    margin: 0 0 0.3em;
+    font-weight: 650;
+    color: #fff;
+    font-size: 1.3em;
+  }
+  .fv-th-md p,
+  .fv-th-md ul,
+  .fv-th-md ol,
+  .fv-th-md pre {
+    margin: 0 0 0.5em;
+  }
+  .fv-th-md ul {
+    padding-left: 1.2em;
+    list-style: disc;
+  }
+  .fv-th-md code {
+    font-family: var(--font-mono);
+  }
+  .fv-th-table {
+    align-self: stretch;
+    width: 100%;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent);
+    mask-image: linear-gradient(180deg, #000 70%, transparent);
+  }
+  .fv-th-table table {
+    border-collapse: collapse;
+    font-size: 9.5px;
+  }
+  .fv-th-card .fv-th-table table {
+    font-size: 11.5px;
+  }
+  .fv-th-table td {
+    max-width: 120px;
+    padding: 0.2em 0.5em;
+    border: 1px solid rgb(255 255 255 / 0.07);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: rgb(255 255 255 / 0.7);
+  }
+  .fv-th-table tr:first-child td {
+    background: rgb(52 211 153 / 0.1);
+    color: #fff;
+    font-weight: 600;
+  }
+  .fv-th-schema {
+    width: 100%;
+    height: 100%;
+    padding: 6px;
+    background:
+      radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.06) 1px, transparent 0) 0 0 / 14px 14px,
+      #0b0b0e;
+  }
+  .fv-th-doc {
+    align-self: flex-start;
+    width: 86%;
+    height: calc(100% - 14px);
+    margin-top: 14px;
+    padding: 0.8rem 0.9rem;
+    overflow: hidden;
+    background: #fff;
+    color: #333;
+    font-size: 8.5px;
+    line-height: 1.45;
+    text-align: left;
+    box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.9);
+  }
+  .fv-th-card .fv-th-doc {
+    width: min(92%, 520px);
+    font-size: 11px;
+    padding: 1.1rem 1.3rem;
+  }
+  .fv-th-doc b {
+    display: block;
+    margin-bottom: 0.4em;
+    font-size: 1.3em;
+    color: #111;
+  }
+  .fv-th-doc p {
+    white-space: pre-line;
+  }
+  .fv-th-list {
+    align-self: stretch;
+    width: 100%;
+    padding: 0.55rem 0.7rem;
+    overflow: hidden;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    line-height: 1.6;
+    color: rgb(255 255 255 / 0.6);
+    text-align: left;
+    -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent);
+    mask-image: linear-gradient(180deg, #000 70%, transparent);
+  }
+  .fv-th-card .fv-th-list {
+    font-size: 11.5px;
+    padding: 0.8rem 1rem;
+  }
+  .fv-th-list li {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .fv-th-meta {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    padding: 1px 6px;
+    border-radius: 6px;
+    background: rgb(0 0 0 / 0.7);
+    color: rgb(255 255 255 / 0.85);
+    font-size: 10.5px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  /* карточка файла (библиотека) */
+  .fv-card {
+    overflow: hidden;
+    border: 1px solid rgb(255 255 255 / 0.08);
+    border-radius: 0.9rem;
+    background: rgb(255 255 255 / 0.025);
+    transition: border-color 0.15s;
+  }
+  .fv-card:hover {
+    border-color: rgb(255 255 255 / 0.16);
+  }
+  .fv-card-thumb {
+    position: relative;
+    height: 280px;
+    cursor: zoom-in;
+    outline: none;
+  }
+  .fv-card.is-compact .fv-card-thumb {
+    height: 200px;
+  }
+  .fv-card-thumb:focus-visible {
+    box-shadow: inset 0 0 0 2px rgb(167 139 250 / 0.6);
+  }
+  .fv-card-audio {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+    cursor: default;
+  }
+  .fv-card-audio audio {
+    width: 100%;
+    height: 34px;
+  }
+  .fv-card-foot {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.55rem 0.75rem;
+    border-top: 1px solid rgb(255 255 255 / 0.06);
+    text-align: left;
+    transition: background 0.12s;
+  }
+  .fv-card-foot:hover {
+    background: rgb(255 255 255 / 0.03);
+  }
+  .fv-card-icon {
+    display: inline-flex;
+    width: 1.9rem;
+    height: 1.9rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0.55rem;
+    background: rgb(255 255 255 / 0.05);
+    color: rgb(255 255 255 / 0.6);
+  }
+
+  /* Figma */
+  .fv-figma {
+    overflow: hidden;
+    border: 1px solid rgb(255 255 255 / 0.08);
+    border-radius: 0.9rem;
+    background: #0c0c0f;
+  }
+  .fv-figma-frame {
+    position: relative;
+    height: 420px;
+    background: #1e1e1e;
+  }
+  .fv-figma-frame iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+  .fv-figma-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.6rem 0.45rem 0.75rem;
+    border-top: 1px solid rgb(255 255 255 / 0.06);
+  }
+  .fv-figma-full {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    background: #1e1e1e;
+  }
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64">
+  <defs><radialGradient id="t0" cx="28%" cy="18%" r="95%">
+      <stop offset="0" stop-color="#26262c"/><stop offset=".55" stop-color="#0e0e12"/><stop offset="1" stop-color="#000"/>
+    </radialGradient></defs>
+  <rect width="64" height="64" rx="14.5" fill="url(#t0)"/>
+  <rect x=".5" y=".5" width="63" height="63" rx="14" fill="none" stroke="#fff" stroke-opacity=".09"/>
+  <g transform="translate(6.4 6.4) scale(.8)"><rect x="13" y="8" width="8" height="8" rx="2.4" fill="#fff"/><rect x="23" y="8" width="8" height="8" rx="2.4" fill="#fff"/><rect x="33" y="8" width="8" height="8" rx="2.4" fill="#fff"/><rect x="13" y="18" width="8" height="8" rx="2.4" fill="#fff"/><rect x="43" y="18" width="8" height="8" rx="2.4" fill="#fff"/><rect x="13" y="28" width="8" height="8" rx="2.4" fill="#fff"/><rect x="23" y="28" width="8" height="8" rx="2.4" fill="#fff"/><rect x="33" y="28" width="8" height="8" rx="2.4" fill="#fff"/><rect x="13" y="38" width="8" height="8" rx="2.4" fill="#fff"/><rect x="43" y="38" width="8" height="8" rx="2.4" fill="#fff"/><rect x="13" y="48" width="8" height="8" rx="2.4" fill="#fff"/><rect x="23" y="48" width="8" height="8" rx="2.4" fill="#fff"/><rect x="33" y="48" width="8" height="8" rx="2.4" fill="#fff"/><rect x="43" y="48" width="8" height="8" rx="2.4" fill="#34d399"/></g>
+</svg>

@@ -1,26 +1,21 @@
 # Зависимости
 node_modules
-.pnp
-.pnp.js
 
 # Сборка
+out
+release
 dist
-dist-ssr
-*.local
 
-# Переменные окружения (секреты!) — НЕ коммитить
+# Локальные файлы и секреты
+*.local
 .env
-.env.local
-.env.*.local
+.env.*
+
+# TypeScript
+*.tsbuildinfo
 
 # Логи
 npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-
-# Кэш Vite
-node_modules/.vite
 
 # Редакторы / ОС
 .vscode/*
@@ -28,9 +23,3 @@ node_modules/.vite
 .idea
 .DS_Store
 Thumbs.db
-
-# Сгенерированные TypeScript-артефакты (не коммитить — перекрывают vite.config.ts)
-*.tsbuildinfo
-vite.config.js
-vite.config.d.ts
-

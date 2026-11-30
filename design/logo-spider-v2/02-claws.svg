@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 100 100">
+  <defs>
+  <linearGradient id="g0-m" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#f4f6fb"/>
+    <stop offset=".45" stop-color="#c9d0de"/>
+    <stop offset=".7" stop-color="#9aa3b6"/>
+    <stop offset="1" stop-color="#d9dee9"/>
+  </linearGradient>
+  <linearGradient id="g0-edge" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#fff" stop-opacity=".0"/>
+    <stop offset=".5" stop-color="#fff" stop-opacity=".55"/>
+    <stop offset="1" stop-color="#fff" stop-opacity=".0"/>
+  </linearGradient>
+  <linearGradient id="g0-dark" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#a7afc0"/>
+    <stop offset=".5" stop-color="#6f788c"/>
+    <stop offset="1" stop-color="#8c95a8"/>
+  </linearGradient>
+  <clipPath id="g0-left"><rect x="0" y="0" width="50" height="100"/></clipPath>
+  <filter id="g0-glow" x="-30%" y="-30%" width="160%" height="160%">
+    <feGaussianBlur stdDeviation="2.2" result="b"/>
+    <feColorMatrix in="b" type="matrix" values="0 0 0 0 0.75  0 0 0 0 0.8  0 0 0 0 0.95  0 0 0 .35 0"/>
+    <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+    <radialGradient id="g0-t" cx="30%" cy="18%" r="95%"><stop offset="0" stop-color="#26262c"/><stop offset=".55" stop-color="#0e0e12"/><stop offset="1" stop-color="#000"/></radialGradient>
+  </defs>
+  <rect width="100" height="100" rx="22.5" fill="url(#g0-t)"/><rect x=".75" y=".75" width="98.5" height="98.5" rx="22" fill="none" stroke="#fff" stroke-opacity=".08"/>
+  <g transform="translate(10 10) scale(.8)">
+      <g fill="url(#g0-m)" filter="url(#g0-glow)">
+        <path d="M55.53 34.98L58.52 32.53L61.04 29.77L62.98 26.84L64.32 23.76L65.05 20.57L65.18 17.32L64.72 14.03L63.69 10.71L62.11 7.37L60 4L61.37 7.69L62.23 11.13L62.6 14.31L62.5 17.24L61.95 19.93L60.96 22.4L59.54 24.7L57.68 26.87L55.36 28.93L52.47 31.02ZM47.53 31.02L44.64 28.93L42.32 26.87L40.46 24.7L39.04 22.4L38.05 19.93L37.5 17.24L37.4 14.31L37.77 11.13L38.63 7.69L40 4L37.89 7.37L36.31 10.71L35.28 14.03L34.82 17.32L34.95 20.57L35.68 23.76L37.02 26.84L38.96 29.77L41.48 32.53L44.47 34.98ZM55.75 39.39L60.6 37.73L65.11 35.75L69.21 33.52L72.89 31.05L76.15 28.37L78.99 25.46L81.39 22.37L83.36 19.08L84.89 15.62L86 12L84.33 15.36L82.32 18.44L79.99 21.25L77.33 23.82L74.35 26.13L71.03 28.23L67.37 30.1L63.37 31.77L59.02 33.25L54.25 34.61ZM45.75 34.61L40.98 33.25L36.63 31.77L32.63 30.1L28.97 28.23L25.65 26.13L22.67 23.82L20.01 21.25L17.68 18.44L15.67 15.36L14 12L15.11 15.62L16.64 19.08L18.61 22.37L21.01 25.46L23.85 28.37L27.11 31.05L30.79 33.52L34.89 35.75L39.4 37.73L44.25 39.39ZM54.29 46.4L58.99 47.68L63.2 49.28L67.07 51.28L70.6 53.7L73.8 56.56L76.69 59.87L79.26 63.66L81.51 67.94L83.42 72.72L85 78L84.18 72.52L82.89 67.42L81.14 62.7L78.91 58.37L76.2 54.44L73 50.94L69.33 47.88L65.2 45.28L60.61 43.16L55.71 41.6ZM44.29 41.6L39.39 43.16L34.8 45.28L30.67 47.88L27 50.94L23.8 54.44L21.09 58.37L18.86 62.7L17.11 67.42L15.82 72.52L15 78L16.58 72.72L18.49 67.94L20.74 63.66L23.31 59.87L26.2 56.56L29.4 53.7L32.93 51.28L36.8 49.28L41.01 47.68L45.71 46.4ZM52.12 49.65L55.02 52.81L57.38 56.1L59.31 59.65L60.79 63.52L61.83 67.72L62.41 72.27L62.53 77.17L62.17 82.42L61.33 88.03L60 94L62.15 88.25L63.75 82.7L64.79 77.35L65.27 72.21L65.17 67.28L64.49 62.56L63.21 58.07L61.34 53.82L58.86 49.87L55.88 46.35ZM44.12 46.35L41.14 49.87L38.66 53.82L36.79 58.07L35.51 62.56L34.83 67.28L34.73 72.21L35.21 77.35L36.25 82.7L37.85 88.25L40 94L38.67 88.03L37.83 82.42L37.47 77.17L37.59 72.27L38.17 67.72L39.21 63.52L40.69 59.65L42.62 56.1L44.98 52.81L47.88 49.65Z"/>
+        <ellipse cx="50" cy="33" rx="5" ry="6"/>
+        <path d="M50 40C57 44 58.5 54 56 63C54 71 51.5 78 50 86C48.5 78 46 71 44 63C41.5 54 43 44 50 40Z"/>
+      </g>
+      <path d="M50 42V84" stroke="url(#g0-edge)" stroke-width="1"/></g>
+</svg>
