@@ -8,6 +8,7 @@ import {
   FolderOpen,
   History,
   LoaderCircle,
+  Trash2,
   TriangleAlert,
   Upload,
 } from 'lucide-react'
@@ -30,10 +31,10 @@ const dateRu = (iso: string) => `${shortDate(iso)} ${iso.slice(0, 4)}`
 export function backupTitle(name: string): { kind: string; when: string } {
   const auto = /^auto-(\d{4}-\d{2}-\d{2})\.db$/.exec(name)
   if (auto) return { kind: 'Авто', when: dateRu(auto[1]) }
-  const before = /^before-(import|restore)-(\d{4}-\d{2}-\d{2})_(\d{2})-(\d{2})-\d{2}\.db$/.exec(name)
+  const before = /^before-(import|restore|wipe)-(\d{4}-\d{2}-\d{2})_(\d{2})-(\d{2})-\d{2}\.db$/.exec(name)
   if (before) {
     return {
-      kind: before[1] === 'import' ? 'Перед загрузкой' : 'Перед восстановлением',
+      kind: before[1] === 'import' ? 'Перед загрузкой' : before[1] === 'wipe' ? 'Перед удалением всех данных' : 'Перед восстановлением',
       when: `${dateRu(before[2])}, ${before[3]}:${before[4]}`,
     }
   }
@@ -118,6 +119,17 @@ export function BackupPanel() {
     })
   }
 
+  const [wipeOpen, setWipeOpen] = useState(false)
+  const [wipeWord, setWipeWord] = useState('')
+  const [wiped, setWiped] = useState<string | null>(null)
+  const doWipe = () =>
+    run('wipe', async () => {
+      const copy = await rpc('backup.wipe')
+      setWiped(copy)
+      setWipeOpen(false)
+      setWipeWord('')
+    })
+
   const disabled = busy !== null
 
   return (
@@ -162,7 +174,7 @@ export function BackupPanel() {
         </div>
         <p className="mb-3 text-[12.5px] leading-relaxed text-white/40">
           Копия делается автоматически раз в день (хранятся последние 14), а также перед каждой загрузкой и
-          восстановлением.
+          восстановлением, и перед удалением всех данных.
         </p>
 
         <div className="overflow-hidden rounded-2xl border border-white/[0.07] bg-white/[0.02]">
@@ -207,6 +219,78 @@ export function BackupPanel() {
                 )
               })}
             </ul>
+          )}
+        </div>
+      </section>
+
+      {/* ── Удалить всё ── */}
+      <section>
+        <SectionTitle>Опасная зона</SectionTitle>
+        <div className="rounded-2xl border border-rose-500/20 bg-rose-500/[0.04] p-4">
+          <div className="flex items-start gap-3">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-500/10 text-rose-300">
+              <Trash2 size={16} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="text-[13.5px] font-medium text-white/90">Удалить все данные</div>
+              <div className="mt-0.5 text-[12.5px] leading-relaxed text-white/45">
+                Все пауки, задачи, заметки, дела и напоминания, библиотеки и файлы. Останутся только центральная
+                карточка (ваше фото и текст) и настройки. Перед удалением сохранится копия — её можно вернуть выше,
+                в «Резервных копиях».
+              </div>
+            </div>
+            {!wipeOpen && (
+              <button
+                className="btn btn-ghost-danger h-8 shrink-0 px-3 text-[12.5px]"
+                disabled={disabled}
+                onClick={() => {
+                  setWiped(null)
+                  setWipeOpen(true)
+                }}
+              >
+                Удалить…
+              </button>
+            )}
+          </div>
+          {wipeOpen && (
+            <div className="m-rise mt-3 border-t border-rose-500/15 pt-3">
+              <div className="mb-2 text-[12.5px] text-white/60">
+                Чтобы подтвердить, напишите <b className="text-rose-300">УДАЛИТЬ</b>
+              </div>
+              <div className="flex gap-2">
+                <input
+                  autoFocus
+                  className="input !h-9 flex-1 text-[13px]"
+                  value={wipeWord}
+                  placeholder="УДАЛИТЬ"
+                  onChange={(e) => setWipeWord(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && wipeWord.trim().toUpperCase() === 'УДАЛИТЬ' && void doWipe()}
+                />
+                <button
+                  className="btn btn-danger !h-9 px-3 text-[13px] disabled:pointer-events-none disabled:opacity-40"
+                  disabled={disabled || wipeWord.trim().toUpperCase() !== 'УДАЛИТЬ'}
+                  onClick={() => void doWipe()}
+                >
+                  {busy === 'wipe' ? <LoaderCircle size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                  Удалить всё
+                </button>
+                <button
+                  className="btn !h-9 px-3 text-[13px]"
+                  onClick={() => {
+                    setWipeOpen(false)
+                    setWipeWord('')
+                  }}
+                >
+                  Отмена
+                </button>
+              </div>
+            </div>
+          )}
+          {wiped && (
+            <div className="m-rise mt-3 flex items-start gap-2 text-[12.5px] text-emerald-200/90">
+              <Check size={14} className="mt-0.5 shrink-0 text-emerald-400" />
+              <span>Все данные удалены. Копия до удаления: «{backupTitle(wiped).kind} · {backupTitle(wiped).when}».</span>
+            </div>
           )}
         </div>
       </section>

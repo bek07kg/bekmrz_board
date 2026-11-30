@@ -796,3 +796,62 @@ textarea {
   opacity: 1;
   filter: drop-shadow(0 0 3px rgb(255 255 255 / 0.7)) drop-shadow(0 0 10px rgb(255 255 255 / 0.3));
 }
+
+/* Напоминания: своё напоминание и удаление */
+.rem-chip {
+  height: 1.65rem;
+  padding: 0 0.6rem;
+  border-radius: 99px;
+  font-size: 11.5px;
+  color: rgb(255 255 255 / 0.6);
+  background: rgb(255 255 255 / 0.04);
+  border: 1px solid rgb(255 255 255 / 0.07);
+  transition:
+    background-color 0.2s var(--ease-out),
+    color 0.2s var(--ease-out),
+    border-color 0.2s var(--ease-out),
+    transform 0.25s var(--ease-spring);
+}
+.rem-chip:hover {
+  color: #fff;
+  background: rgb(255 255 255 / 0.08);
+}
+.rem-chip:active {
+  transform: scale(0.94);
+}
+.rem-chip.is-on {
+  color: #000;
+  background: #fff;
+  border-color: #fff;
+}
+.rem-quick input[type='date']::-webkit-calendar-picker-indicator,
+.rem-quick input[type='time']::-webkit-calendar-picker-indicator {
+  filter: invert(1);
+  opacity: 0.5;
+}
+.rem-del {
+  position: absolute;
+  top: 50%;
+  right: 0.4rem;
+  display: flex;
+  height: 1.5rem;
+  width: 1.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  color: rgb(255 255 255 / 0.5);
+  background: #1c1c20;
+  opacity: 0;
+  transform: translateY(-50%) scale(0.85);
+  transition:
+    opacity 0.2s var(--ease-out),
+    transform 0.25s var(--ease-spring),
+    color 0.2s;
+}
+.rem-row:hover .rem-del {
+  opacity: 1;
+  transform: translateY(-50%) scale(1);
+}
+.rem-del:hover {
+  color: #fb7185;
+}

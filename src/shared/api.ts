@@ -384,6 +384,8 @@ export interface ApiMethods {
   'backup.list': () => BackupInfo[]
   'backup.restore': (name: string) => boolean
   'backup.openFolder': () => void
+  /** Удалить все данные (кроме центральной карточки и настроек). Перед этим — копия; возвращает её имя. */
+  'backup.wipe': () => string
 
   // Свой значок программы (src/main/features/appearance.ts) — хранится только в локальной базе
   /** Свой значок как PNG data URL или null (стандартный паук). */

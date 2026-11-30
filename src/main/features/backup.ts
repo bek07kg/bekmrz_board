@@ -10,7 +10,7 @@
  * Папка копий: `<папка данных>/backups`
  *  - `auto-YYYY-MM-DD.db`             — автокопия раз в день (хранятся последние 14), только база:
  *                                       файлы не меняются, а удалённые 15 дней лежат в корзине (attachments.ts);
- *  - `before-import-…db`, `before-restore-…db` — копия перед заменой данных (не удаляются автоматически).
+ *  - `before-import-…db`, `before-restore-…db`, `before-wipe-…db` — копия перед заменой/удалением данных (не удаляются автоматически).
  */
 import { randomUUID } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync } from 'node:fs'
@@ -211,6 +211,51 @@ function replaceData(source: string, reason: 'import' | 'restore'): void {
   emit('data-replaced', {})
 }
 
+/**
+ * Удалить все данные: пауков, задачи, заметки, календарь, библиотеки, файлы (в корзину на 15 дней).
+ * Остаются центральная карточка (вы — фото и текст) и настройки программы. Сначала — копия всего,
+ * её можно вернуть в «Резервных копиях».
+ */
+function wipeData(): string {
+  const safety = join(backupsDir(), `before-wipe-${localStamp()}.db`)
+  try {
+    snapshotTo(safety)
+  } catch (err) {
+    throw new Error(`Не удалось сохранить копию данных, удаление отменено: ${errorText(err)}`)
+  }
+  const d = getDb()
+  const tables = (
+    d
+      .prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'app_meta'`)
+      .all() as { name: string }[]
+  ).map((r) => r.name)
+  d.exec('PRAGMA foreign_keys = OFF')
+  try {
+    d.exec('BEGIN IMMEDIATE')
+    try {
+      for (const t of tables) {
+        const q = `"${t.replace(/"/g, '""')}"`
+        d.exec(t === 'nodes' ? `DELETE FROM ${q} WHERE kind <> 'core'` : `DELETE FROM ${q}`)
+      }
+      // положение экрана у паутин, которых больше нет
+      d.prepare(`DELETE FROM app_meta WHERE key LIKE 'viewport:%'`).run()
+      d.exec('COMMIT')
+    } catch (err) {
+      d.exec('ROLLBACK')
+      throw err
+    }
+  } catch (err) {
+    throw new Error(`Не удалось удалить данные: ${errorText(err)}. Копия: «${basename(safety)}».`)
+  } finally {
+    d.exec('PRAGMA foreign_keys = ON')
+  }
+  ensureCoreNode()
+  // файлы вложений — в корзину (15 дней), как при обычном удалении
+  reconcileFiles()
+  emit('data-replaced', {})
+  return basename(safety)
+}
+
 // ── Автокопии ──────────────────────────────────────────────
 
 function autoBackupNow(): void {
@@ -256,7 +301,7 @@ export function runAutoBackup(): void {
 
 export const backupHandlers: Pick<
   ApiMethods,
-  'backup.export' | 'backup.import' | 'backup.list' | 'backup.restore' | 'backup.openFolder'
+  'backup.export' | 'backup.import' | 'backup.list' | 'backup.restore' | 'backup.openFolder' | 'backup.wipe'
 > = {
   'backup.export': async () => {
     const options: Electron.SaveDialogSyncOptions = {
@@ -345,4 +390,6 @@ export const backupHandlers: Pick<
   'backup.openFolder': () => {
     void shell.openPath(backupsDir())
   },
+
+  'backup.wipe': () => wipeData(),
 }

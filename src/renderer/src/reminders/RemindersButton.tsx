@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Bell, BellOff, CalendarDays } from 'lucide-react'
+import { Bell, BellOff, BellPlus, CalendarDays, X } from 'lucide-react'
 import type { ReminderItem } from '@shared/api'
 import { rpc } from '../lib/api'
 import { useNavigate } from '../nav'
-import { addDays, humanStamp, localStamp } from './time'
+import { addDays, at, humanStamp, localStamp, untilText } from './time'
 import { SpaceIcon } from '../ui/SpaceIcon'
 
 const REFRESH_MS = 60_000
@@ -114,6 +114,11 @@ export function RemindersButton() {
   // Показанные — свежие сверху.
   grouped.get('shown')?.reverse()
 
+  const removeEvent = async (id: string) => {
+    await rpc('events.remove', id)
+    void refresh()
+  }
+
   const openItem = (r: ReminderItem) => {
     setOpen(false)
     if (r.kind === 'event') navigate({ screen: 'calendar', date: r.date ?? undefined })
@@ -157,11 +162,11 @@ export function RemindersButton() {
             </div>
 
             {items.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
+              <div className="flex flex-col items-center gap-2 px-6 py-7 text-center">
                 <BellOff size={22} className="text-white/25" />
                 <div className="text-[13px] text-white/60">Напоминаний нет</div>
                 <div className="text-[12px] leading-relaxed text-white/35">
-                  Задайте время в поле «Напомнить» у задачи или у своего дела в календаре
+                  Поставьте напоминание себе ниже — или в поле «Напомнить» у задачи
                 </div>
               </div>
             ) : (
@@ -179,8 +184,8 @@ export function RemindersButton() {
                         {title}
                       </div>
                       {list.map((r) => (
+                        <div key={`${r.kind}:${r.id}`} className="rem-row relative">
                         <button
-                          key={`${r.kind}:${r.id}`}
                           onClick={() => openItem(r)}
                           className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition hover:bg-white/[0.06] ${
                             key === 'shown' ? 'opacity-60 hover:opacity-100' : ''
@@ -213,15 +218,130 @@ export function RemindersButton() {
                             {humanStamp(r.remindAt, now)}
                           </span>
                         </button>
+                        {r.kind === 'event' && !r.nodeId && (
+                          <button className="rem-del" title="Удалить напоминание" onClick={() => void removeEvent(r.id)}>
+                            <X size={13} />
+                          </button>
+                        )}
+                        </div>
                       ))}
                     </div>
                   )
                 })}
               </div>
             )}
+
+            <QuickReminder now={now} onCreated={() => void refresh()} />
           </div>,
           document.body,
         )}
     </>
+  )
+}
+
+// ── Напомнить себе ─────────────────────────────────────────
+
+const round5 = (d: Date) => {
+  const r = new Date(d)
+  r.setSeconds(0, 0)
+  r.setMinutes(Math.ceil(r.getMinutes() / 5) * 5)
+  return r
+}
+
+/** Быстрые варианты времени. */
+function presets(now: Date): { label: string; stamp: string }[] {
+  const today = localStamp(now).slice(0, 10)
+  const tomorrow = localStamp(addDays(now, 1)).slice(0, 10)
+  const tonight = at(today, '19:00') > localStamp(now)
+  return [
+    { label: 'Через 30 мин', stamp: localStamp(round5(new Date(now.getTime() + 30 * 60_000))) },
+    { label: 'Через час', stamp: localStamp(round5(new Date(now.getTime() + 60 * 60_000))) },
+    { label: tonight ? 'Вечером' : 'Завтра вечером', stamp: at(tonight ? today : tomorrow, '19:00') },
+    { label: 'Завтра утром', stamp: at(tomorrow, '09:00') },
+  ]
+}
+
+/**
+ * Своё напоминание: текст + время. Сохраняется как «своё дело» общего календаря (без модуля)
+ * с напоминанием — придёт уведомлением в это время.
+ */
+function QuickReminder({ now, onCreated }: { now: Date; onCreated: () => void }) {
+  const [title, setTitle] = useState('')
+  const [stamp, setStamp] = useState(() => localStamp(round5(new Date(now.getTime() + 60 * 60_000))))
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState(false)
+  const [date, time] = stamp.split('T')
+  const past = stamp <= localStamp(new Date())
+
+  const submit = async () => {
+    const t = title.trim()
+    if (!t || busy) return
+    if (past) {
+      setError('Это время уже прошло')
+      return
+    }
+    setBusy(true)
+    setError(null)
+    try {
+      await rpc('events.create', { title: t, date, time, remindAt: stamp, nodeId: null })
+      setTitle('')
+      setDone(true)
+      setTimeout(() => setDone(false), 1800)
+      onCreated()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Не удалось сохранить')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="rem-quick border-t border-white/[0.06] p-3">
+      <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-white/40">
+        <BellPlus size={13} /> Напомнить себе
+      </div>
+      <input
+        className="input !h-9 text-[13px]"
+        placeholder="О чём напомнить…"
+        value={title}
+        onChange={(e) => {
+          setTitle(e.target.value)
+          setError(null)
+        }}
+        onKeyDown={(e) => e.key === 'Enter' && void submit()}
+      />
+      <div className="mt-2 flex flex-wrap gap-1">
+        {presets(now).map((p) => (
+          <button key={p.label} type="button" className={`rem-chip ${p.stamp === stamp ? 'is-on' : ''}`} onClick={() => setStamp(p.stamp)}>
+            {p.label}
+          </button>
+        ))}
+      </div>
+      <div className="mt-2 flex items-center gap-1.5">
+        <input
+          type="date"
+          className="input !h-9 min-w-0 flex-1 text-[13px]"
+          value={date}
+          onChange={(e) => e.target.value && setStamp(at(e.target.value, time))}
+        />
+        <input
+          type="time"
+          className="input !h-9 !w-[92px] text-[13px]"
+          value={time}
+          onChange={(e) => e.target.value && setStamp(at(date, e.target.value))}
+        />
+        <button
+          className="btn btn-primary !h-9 shrink-0 px-3 text-[13px]"
+          disabled={!title.trim() || busy}
+          onClick={() => void submit()}
+        >
+          {done ? 'Готово ✓' : 'Напомнить'}
+        </button>
+      </div>
+      <div className={`mt-1.5 text-[11.5px] ${error || past ? 'text-rose-300' : 'text-white/35'}`}>
+        {error ?? (past ? 'Это время уже прошло' : `${humanStamp(stamp, new Date())} · ${untilText(stamp, new Date())} · будет и в календаре`)}
+      </div>
+    </div>
   )
 }
