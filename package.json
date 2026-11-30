@@ -12,6 +12,7 @@
     "start": "electron-vite preview",
     "dist:win": "npm run build && electron-builder --win",
     "dist:mac": "npm run build && electron-builder --mac",
+    "build:mcp": "node scripts/build-mcp.mjs",
     "icons": "electron scripts/icons.cjs"
   },
   "devDependencies": {

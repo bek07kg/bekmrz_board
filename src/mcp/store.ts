@@ -1243,14 +1243,25 @@ export class Store {
         if (!title) throw new Error('Укажите раздел: id или название')
         if (UUID_RE.test(title)) throw this.sectionMissing(nodeId, title) // это id, а не название — не создаём «раздел-uuid»
         const id = randomUUID()
-        const m = this.get('SELECT COALESCE(MAX(position), 0) AS m FROM lib_sections WHERE node_id = ?', nodeId)
+        // встроенный раздел модуля («Схема базы данных», «Дизайн»), которого ещё нет (модуль не открывали в программе) —
+        // создаём именно встроенным (icon) и в начале, иначе программа потом добавит второй такой же
+        const builtinIcon =
+          node.role === 'module'
+            ? Object.keys(BUILTIN_SECTIONS).find((icon) => BUILTIN_SECTIONS[icon] === low(title))
+            : undefined
+        const useBuiltin =
+          builtinIcon && !this.get('SELECT 1 AS x FROM lib_sections WHERE node_id = ? AND icon = ?', nodeId, builtinIcon)
+        const m = useBuiltin
+          ? this.get('SELECT COALESCE(MIN(position), 1) - 1 AS m FROM lib_sections WHERE node_id = ?', nodeId)
+          : this.get('SELECT COALESCE(MAX(position), 0) + 1 AS m FROM lib_sections WHERE node_id = ?', nodeId)
         this.run(
           `INSERT INTO lib_sections (id, node_id, title, icon, position, agent_hidden, created_at, updated_at)
-           VALUES (?, ?, ?, '', ?, 0, ?, ?)`,
+           VALUES (?, ?, ?, ?, ?, 0, ?, ?)`,
           id,
           nodeId,
-          title,
-          Number(m?.m ?? 0) + 1,
+          useBuiltin && builtinIcon ? BUILTIN_TITLES[builtinIcon] : title,
+          useBuiltin && builtinIcon ? builtinIcon : '',
+          Number(m?.m ?? 1),
           t,
           t,
         )
@@ -1355,6 +1366,8 @@ export class Store {
 const AGENT_BLOCKS = new Set(['heading', 'text', 'link'])
 /** Встроенные разделы модуля (по icon) — см. src/main/features/library.ts. */
 const BUILTIN_SECTIONS: Record<string, string> = { 'db-schema': 'схема базы данных', design: 'дизайн' }
+/** Названия встроенных разделов как в программе (src/main/features/library.ts). */
+const BUILTIN_TITLES: Record<string, string> = { 'db-schema': 'Схема базы данных', design: 'Дизайн' }
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 function isRealDate(s: string): boolean {
