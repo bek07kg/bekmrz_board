@@ -4,6 +4,7 @@ import { ArrowUpRight, ChevronsDownUp, ChevronsUpDown, ImagePlus, Lock, MousePoi
 import type { MapNode, NodePatch, SpaceStats } from '@shared/api'
 import { plural } from '../lib/format'
 import { SpiderLegs } from './spider'
+import { SpaceIcon } from '../ui/SpaceIcon'
 
 // ── Типы и контекст ────────────────────────────────────────
 
@@ -182,7 +183,7 @@ export const SpaceNode = memo(function SpaceNode({ data, selected }: NodeProps<F
         {node.image ? (
           <img src={node.image} alt="" draggable={false} className="h-full w-full rounded-full object-cover" />
         ) : (
-          node.icon || '🗂️'
+          <SpaceIcon icon={node.icon} size={30} />
         )}
       </div>
       <Handles />

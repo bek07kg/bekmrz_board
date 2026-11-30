@@ -4,7 +4,8 @@ import type { MapNode, NodePatch, NodeRole } from '@shared/api'
 import { fileToDataUrl, pickImage } from '../lib/image'
 import { AgentHiddenToggle } from '../ui/AgentHiddenToggle'
 import { Modal } from '../ui/Modal'
-import { ColorPicker, Field, IconPicker } from '../ui/pickers'
+import { ColorPicker, Field } from '../ui/pickers'
+import { IconPicker, SpaceIcon } from '../ui/SpaceIcon'
 
 const ROLES: { value: NodeRole; label: string; hint: string }[] = [
   { value: 'section', label: 'Раздел', hint: 'Раскрывается прямо на карте: внутри — другие пауки' },
@@ -173,7 +174,7 @@ export function NodeEditor({
           <Field label="Логотип">
             <div className="flex items-center gap-3">
               <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-white/[0.04] text-[26px]">
-                {draft.image ? <img src={draft.image} alt="" className="h-full w-full object-cover" /> : draft.icon || '🗂️'}
+                {draft.image ? <img src={draft.image} alt="" className="h-full w-full object-cover" /> : <SpaceIcon icon={draft.icon} size={26} />}
               </div>
               <button className="btn btn-sm" onClick={async () => loadFile(await pickImage())}>
                 <ImagePlus size={14} /> {draft.image ? 'Заменить' : 'Загрузить'}

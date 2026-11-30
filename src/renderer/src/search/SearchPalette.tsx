@@ -24,6 +24,7 @@ import type { SearchResult } from '@shared/api'
 import { rpc } from '../lib/api'
 import { plural } from '../lib/format'
 import { useNavigate } from '../nav'
+import { SpaceIcon } from '../ui/SpaceIcon'
 
 /** Событие, открывающее палитру из любого места: `window.dispatchEvent(new CustomEvent(OPEN_EVENT))`. */
 const OPEN_EVENT = 'spider:open-search'
@@ -424,7 +425,7 @@ function Row({
     } else {
       icon = (
         <IconBox color={r.color || '#a78bfa'}>
-          {r.type === 'space' && emoji ? <span className="text-[17px] leading-none">{emoji}</span> : TYPE_ICON[r.type](17)}
+          {r.type === 'space' && emoji ? <SpaceIcon icon={emoji} size={17} /> : TYPE_ICON[r.type](17)}
         </IconBox>
       )
     }

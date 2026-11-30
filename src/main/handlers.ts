@@ -12,6 +12,7 @@ import { backupHandlers } from './features/backup'
 import { calendarHandlers } from './features/calendar'
 import { reminderHandlers } from './features/reminders'
 import { searchHandlers } from './features/search'
+import { DEFAULT_ROLE_ICON } from '../shared/icons'
 import {
   DEFAULT_COLUMNS,
   buildSet,
@@ -53,7 +54,7 @@ const DEFAULT_TITLES: Record<NodeRole, string> = {
   module: 'Новый модуль',
   database: 'База данных',
 }
-const DEFAULT_ICONS: Record<NodeRole, string> = { section: '🗂️', project: '🚀', module: '🧩', database: '🗄️' }
+const DEFAULT_ICONS: Record<NodeRole, string> = DEFAULT_ROLE_ICON
 
 /** При первом запуске — создать центральную карточку. */
 export { ensureTreeLayout }

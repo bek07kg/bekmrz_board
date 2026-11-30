@@ -516,7 +516,7 @@ function DayCell({
               type="button"
               className={`cal-chip ${done ? 'is-done' : ''} ${overdue ? 'is-overdue' : ''}`}
               style={{ '--c': t.spaceColor } as CSSProperties}
-              title={`${t.spaceIcon || '🗂️'} ${t.spaceTitle || 'Без названия'} · ${t.title}`}
+              title={`${t.spaceTitle || 'Без названия'} · ${t.title}`}
               onClick={(e) => {
                 e.stopPropagation()
                 onOpenItem(it)

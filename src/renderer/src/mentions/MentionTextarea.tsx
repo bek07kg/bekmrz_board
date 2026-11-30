@@ -5,6 +5,7 @@ import type { SearchResult } from '@shared/api'
 import { rpc } from '../lib/api'
 import { mentionToken } from './mentions'
 import './mentions.css'
+import { SpaceIcon } from '../ui/SpaceIcon'
 
 type Props = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'onChange'> & {
   value: string
@@ -195,7 +196,7 @@ export const MentionTextarea = forwardRef<HTMLTextAreaElement, Props>(function M
                 onClick={() => pick(r)}
               >
                 <span className="mention-menu-icon" style={{ background: `${r.color}22`, color: r.color }}>
-                  {r.type === 'space' ? r.icon || <LayoutGrid size={14} /> : <CheckSquare size={14} />}
+                  {r.type === 'space' ? r.icon ? <SpaceIcon icon={r.icon} size={14} /> : <LayoutGrid size={14} /> : <CheckSquare size={14} />}
                 </span>
                 <span className="min-w-0 flex-1">
                   <b>{r.title || 'Без названия'}</b>

@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react'
-import { PALETTE, SPACE_ICONS } from '../lib/constants'
+import { PALETTE } from '../lib/constants'
 
 export function ColorPicker({ value, onChange }: { value: string; onChange: (c: string) => void }) {
   return (
@@ -17,25 +17,6 @@ export function ColorPicker({ value, onChange }: { value: string; onChange: (c: 
           aria-label={c}
         >
           {value === c && <Check size={15} strokeWidth={3} className="text-black/70" />}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-export function IconPicker({ value, onChange }: { value: string; onChange: (i: string) => void }) {
-  return (
-    <div className="grid grid-cols-12 gap-1">
-      {SPACE_ICONS.map((i) => (
-        <button
-          key={i}
-          type="button"
-          onClick={() => onChange(i)}
-          className={`flex h-9 items-center justify-center rounded-xl text-lg transition hover:bg-white/10 ${
-            value === i ? 'bg-white/15 ring-1 ring-white/30' : ''
-          }`}
-        >
-          {i}
         </button>
       ))}
     </div>

@@ -19,6 +19,7 @@ import { humanStamp } from '../reminders/time'
 import { Field } from '../ui/pickers'
 import { EventEditor } from './EventEditor'
 import { GENERAL_COLOR, fullName, type SpaceInfo } from './spaces'
+import { SpaceIcon } from '../ui/SpaceIcon'
 
 const SAVE_DELAY = 500
 
@@ -264,7 +265,9 @@ export function DayPanel({
                 onClick={() => onOpenTask(t)}
                 title="Открыть задачу на доске"
               >
-                <div className="cal-space-icon">{t.spaceIcon || '🗂️'}</div>
+                <div className="cal-space-icon">
+                  <SpaceIcon icon={t.spaceIcon} size={16} />
+                </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-1.5 text-[11.5px] text-white/40">
                     <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: t.spaceColor }} />
@@ -332,7 +335,7 @@ export function DayPanel({
                     onClick={() => onSpaceChange(s.id)}
                     title={fullName(s)}
                   >
-                    <span className="text-[13px]">{s.icon || '🗂️'}</span>
+                    <SpaceIcon icon={s.icon} size={13} />
                     <span className="truncate">{s.title}</span>
                   </button>
                 ))}
@@ -457,7 +460,6 @@ function EventRow({
               >
                 <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ background: space.color }} />
                 <span className="max-w-40 truncate">
-                  {space.icon ? `${space.icon} ` : ''}
                   {space.title}
                 </span>
               </button>

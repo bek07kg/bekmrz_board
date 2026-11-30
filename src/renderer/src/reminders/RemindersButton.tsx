@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Bell, BellOff } from 'lucide-react'
+import { Bell, BellOff, CalendarDays } from 'lucide-react'
 import type { ReminderItem } from '@shared/api'
 import { rpc } from '../lib/api'
 import { useNavigate } from '../nav'
 import { addDays, humanStamp, localStamp } from './time'
+import { SpaceIcon } from '../ui/SpaceIcon'
 
 const REFRESH_MS = 60_000
 const POPOVER_W = 360
@@ -192,7 +193,7 @@ export function RemindersButton() {
                               border: `1px solid color-mix(in srgb, ${r.spaceColor} 35%, transparent)`,
                             }}
                           >
-                            {r.spaceIcon || (r.kind === 'event' ? '📅' : '•')}
+                            {r.spaceIcon ? <SpaceIcon icon={r.spaceIcon} size={15} /> : r.kind === 'event' ? <CalendarDays size={15} className="sp-icon" /> : '•'}
                           </span>
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-[13px] font-medium text-white/90">

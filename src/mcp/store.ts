@@ -8,6 +8,7 @@ import { randomUUID } from 'node:crypto'
 import type { DatabaseSync } from 'node:sqlite'
 import { childOffset, freeChildPos, outwardOf, sizeOfKind, type LayoutNode } from '../shared/treeLayout'
 import { writeTx, type Row } from './db'
+import { DEFAULT_ROLE_ICON } from '../shared/icons'
 
 // ── Общее ───────────────────────────────────────────────────
 
@@ -786,13 +787,13 @@ export class Store {
       }
       // роль по умолчанию — как в программе: в проекте — модуль, иначе — раздел
       const role = input.role ?? (parent?.role === 'project' ? 'module' : 'section')
-      const icons: Record<string, string> = { section: '🗂️', project: '🚀', module: '🧩' }
+      const icons: Record<string, string> = DEFAULT_ROLE_ICON
       const id = this.insertNode({
         kind: 'space',
         title: input.title,
         body: input.body ?? '',
         color: input.color ?? '#a78bfa',
-        icon: input.icon ?? icons[role] ?? '🗂️',
+        icon: input.icon ?? icons[role] ?? DEFAULT_ROLE_ICON.section,
         parentId: (parent?.id as string | undefined) ?? null,
         role,
       })

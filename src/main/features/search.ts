@@ -5,6 +5,7 @@
  */
 import type { ApiMethods, SearchResult } from '../../shared/api'
 import { db, type Row } from '../repo'
+import { iconText } from '../../shared/icons'
 
 const LIMIT = 30
 const SNIPPET = 80
@@ -110,7 +111,7 @@ export const searchHandlers: Pick<ApiMethods, 'search.query'> = {
       const r = rank(title, [description, tags, steps].join('\n'), terms)
       if (r < 0) continue
       const space = nodeById.get(t.node_id as string)
-      const spaceLabel = space ? oneLine(`${space.icon ?? ''} ${space.title ?? ''}`) : ''
+      const spaceLabel = space ? oneLine(`${iconText(space.icon as string)} ${space.title ?? ''}`) : ''
       // Сниппет — из того поля, где нашлось; иначе срок
       let detail = ''
       if (r === 2) {

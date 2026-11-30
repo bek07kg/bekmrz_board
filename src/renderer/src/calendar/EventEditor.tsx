@@ -5,6 +5,7 @@ import { ReminderPicker, eventPresets } from '../reminders/ReminderField'
 import { useConfirm } from '../ui/Modal'
 import { Field } from '../ui/pickers'
 import { fullName, type SpaceInfo } from './spaces'
+import { iconText } from '@shared/icons'
 
 interface Draft {
   title: string
@@ -160,7 +161,7 @@ export function EventEditor({
               <option value="">Общее — без модуля</option>
               {nodeChoices.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.icon ? `${s.icon} ` : ''}
+                  {iconText(s.icon) ? `${iconText(s.icon)} ` : ''}
                   {fullName(s)}
                 </option>
               ))}

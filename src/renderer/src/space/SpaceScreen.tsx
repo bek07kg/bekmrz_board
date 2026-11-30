@@ -14,6 +14,7 @@ import { DockedViewer, KindIcon } from '../viewers/FilePreview'
 import { kindOf } from '../viewers/formats'
 import { activateTab, closeTab, setDockHost, useFileTabs } from '../viewers/store'
 import { Board } from './Board'
+import { SpaceIcon } from '../ui/SpaceIcon'
 
 type Tab = 'board' | 'notes' | 'files' | 'library' | 'calendar'
 
@@ -69,7 +70,7 @@ export function SpaceScreen({ nodeId, taskId }: { nodeId: string; taskId?: strin
           <ArrowLeft size={16} /> Паутина
         </button>
         <div className="space-icon !h-11 !w-11 overflow-hidden !text-[22px]">
-          {node.image ? <img src={node.image} alt="" className="h-full w-full object-cover" /> : node.icon || '🗂️'}
+          {node.image ? <img src={node.image} alt="" className="h-full w-full object-cover" /> : <SpaceIcon icon={node.icon} size={22} />}
         </div>
         <div className="min-w-0">
           <h1 className="truncate text-xl font-semibold tracking-tight">{node.title || 'Без названия'}</h1>
