@@ -466,7 +466,7 @@
   box-shadow:
     0 0 0 3px rgb(0 0 0 / 0.5),
     0 6px 16px -4px rgb(0 0 0 / 0.9);
-  animation: pop 0.14s ease-out;
+  animation: pop var(--dur) var(--ease-spring) backwards;
   transition: all 0.15s;
 }
 .map-canvas .edge-del button:hover {
@@ -581,4 +581,55 @@
 .spider-kids.is-open {
   background: color-mix(in srgb, var(--c, #a78bfa) 35%, #121217);
   font-size: 15px;
+}
+
+/* ── Движение на карте ──
+   Появление: ребёнок вылетает из центра родителя (--fx/--fy задаёт узел), корневые — проявляются с лёгким пружинным ростом.
+   Уход при «Закрыть»: MapScreen вешает is-leaving на узлы и нити, ждёт LEAVE_MS и только потом убирает их. */
+@keyframes node-in {
+  0% {
+    opacity: 0;
+    transform: translate(var(--fx, 0px), var(--fy, 0px)) scale(0.2);
+  }
+  55% {
+    opacity: 1;
+  }
+}
+@keyframes node-out {
+  to {
+    opacity: 0;
+    transform: translate(var(--fx, 0px), var(--fy, 0px)) scale(0.2);
+  }
+}
+@keyframes core-in {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+    filter: blur(6px);
+  }
+}
+.map-canvas .react-flow__node .space-spider,
+.map-canvas .react-flow__node .note-node {
+  animation: node-in 0.62s var(--ease-spring) backwards;
+}
+.map-canvas .react-flow__node .core-spider {
+  animation: core-in 0.8s var(--ease-out) backwards;
+}
+.map-canvas .react-flow__node.is-leaving {
+  pointer-events: none;
+}
+.map-canvas .react-flow__node.is-leaving .space-spider,
+.map-canvas .react-flow__node.is-leaving .note-node {
+  animation: node-out 0.26s var(--ease-in) forwards;
+}
+/* нити: проявляются чуть позже узлов, при уходе — гаснут вместе с ними */
+.map-canvas .react-flow__edge {
+  animation: fade 0.6s var(--ease-out) 0.12s backwards;
+}
+.map-canvas .react-flow__edge.is-leaving {
+  animation: fade-out 0.2s var(--ease-in) forwards;
+}
+/* панель над пауком растёт из него */
+.node-toolbar {
+  transform-origin: 50% 100%;
 }

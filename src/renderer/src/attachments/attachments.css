@@ -68,7 +68,7 @@
     font-size: 13.5px;
     font-weight: 500;
     pointer-events: none;
-    animation: fade 0.12s ease-out;
+    animation: fade var(--dur) var(--ease-out) backwards;
   }
 
   /* плитка */
@@ -189,7 +189,7 @@
     flex-direction: column;
     background: rgb(0 0 0 / 0.92);
     backdrop-filter: blur(6px);
-    animation: fade 0.15s ease-out;
+    animation: fade var(--dur) var(--ease-out) backwards;
   }
   .att-lb-bar {
     display: flex;
@@ -211,7 +211,7 @@
     max-height: 100%;
     border-radius: 0.6rem;
     box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.9);
-    animation: pop 0.18s ease-out;
+    animation: pop var(--dur) var(--ease-spring) backwards;
   }
   .att-lb-stage video {
     background: #000;

@@ -74,7 +74,7 @@ export function WebStyleButton() {
         createPortal(
           <div
             ref={popRef}
-            className="popover fixed z-50 animate-[pop_.15s_ease-out] p-4"
+            className="popover fixed z-50 p-4"
             style={{ top: pos.top, right: pos.right, width: POPOVER_W }}
           >
             <div className="mb-3 flex items-center gap-2">

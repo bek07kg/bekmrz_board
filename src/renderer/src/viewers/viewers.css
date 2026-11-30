@@ -12,7 +12,7 @@
     flex-direction: column;
     background: rgb(0 0 0 / 0.93);
     backdrop-filter: blur(6px);
-    animation: fade 0.15s ease-out;
+    animation: fade var(--dur) var(--ease-out) backwards;
     color: #fff;
   }
   /* ── Вкладки открытых файлов (как в редакторе кода) ── */
@@ -141,7 +141,7 @@
     border: 1px solid rgb(255 255 255 / 0.07);
     border-radius: 0.9rem;
     background: #0b0b0e;
-    animation: pop 0.18s ease-out;
+    animation: pop var(--dur) var(--ease-spring) backwards;
   }
   .fv-tools {
     display: flex;
@@ -281,7 +281,7 @@
     border-radius: 0.6rem;
     background: #000;
     box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.9);
-    animation: pop 0.18s ease-out;
+    animation: pop var(--dur) var(--ease-spring) backwards;
   }
   .fv-audio {
     display: flex;
@@ -874,7 +874,7 @@
     align-items: center;
     gap: 0.7rem;
     padding: 2rem;
-    animation: pop 0.18s ease-out;
+    animation: pop var(--dur) var(--ease-spring) backwards;
   }
   .fv-unknown-icon {
     display: flex;

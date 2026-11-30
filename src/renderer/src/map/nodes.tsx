@@ -33,7 +33,18 @@ export interface MapActions {
 export const MapActionsContext = createContext<MapActions>(null!)
 const useActions = () => useContext(MapActionsContext)
 
-const cssVars = (color: string) => ({ '--c': color }) as React.CSSProperties
+/**
+ * Цвет узла + откуда он вылетает при появлении: у ребёнка — из центра родителя
+ * (x, y ребёнка — от левого верхнего угла родителя; родитель — паук SPACE_BODY).
+ */
+const cssVars = (node: MapNode, w: number, h: number) => {
+  const v: Record<string, string> = { '--c': node.color }
+  if (node.parentId) {
+    v['--fx'] = `${Math.round(SPACE_BODY / 2 - (node.x + w / 2))}px`
+    v['--fy'] = `${Math.round(SPACE_BODY / 2 - (node.y + h / 2))}px`
+  }
+  return v as React.CSSProperties
+}
 
 // ── Общие части ───────────────────────────────────────────
 
@@ -156,7 +167,7 @@ export const SpaceNode = memo(function SpaceNode({ data, selected }: NodeProps<F
   return (
     <div
       className={`space-spider ${selected ? 'is-selected' : ''}`}
-      style={cssVars(node.color)}
+      style={cssVars(node, SPACE_BODY, SPACE_BODY)}
       onDoubleClick={() => a.open(node.id)}
     >
       <Toolbar node={node} selected={!!selected} offset={18} />
@@ -235,7 +246,7 @@ export const NoteNode = memo(function NoteNode({ data, selected }: NodeProps<Flo
   }
 
   return (
-    <div className={`note-node ${selected ? 'is-selected' : ''}`} style={cssVars(node.color)}>
+    <div className={`note-node ${selected ? 'is-selected' : ''}`} style={cssVars(node, 220, 90)}>
       <Toolbar node={node} selected={!!selected} offset={40} />
       <Handles />
       <div className="note-thread" aria-hidden />

@@ -31,7 +31,7 @@
     background: #141417;
     border: 1px solid rgb(255 255 255 / 0.09);
     box-shadow: 0 24px 60px -12px rgb(0 0 0 / 0.9);
-    animation: pop 0.12s ease-out;
+    animation: pop var(--dur) var(--ease-spring) backwards;
   }
   .mention-menu-caption {
     padding: 0.35rem 0.6rem 0.3rem;

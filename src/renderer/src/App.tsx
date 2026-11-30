@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { CalendarScreen } from './calendar/CalendarScreen'
 import { MapScreen } from './map/MapScreen'
 import { NavContext, type View } from './nav'
@@ -17,8 +18,19 @@ function devStartView(): View {
   return { screen: 'map' }
 }
 
+/** Сменить экран плавно: старый тает, новый проявляется (View Transitions; без поддержки — сразу). */
+function smoothly(update: () => void): void {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (!document.startViewTransition || reduce || document.visibilityState !== 'visible') {
+    update()
+    return
+  }
+  document.startViewTransition(() => flushSync(update))
+}
+
 export default function App() {
-  const [view, setView] = useState<View>(devStartView)
+  const [view, setViewNow] = useState<View>(devStartView)
+  const setView = useCallback((v: View) => smoothly(() => setViewNow(v)), [])
   // ключ, чтобы перечитать всё после импорта/восстановления данных
   const [dataVersion, setDataVersion] = useState(0)
 
@@ -26,15 +38,17 @@ export default function App() {
     const offTask = window.api.on('open-task', ({ nodeId, taskId }) => setView({ screen: 'space', nodeId, taskId }))
     const offCal = window.api.on('open-calendar', ({ date }) => setView({ screen: 'calendar', date }))
     const offData = window.api.on('data-replaced', () => {
-      setView({ screen: 'map' })
-      setDataVersion((v) => v + 1)
+      smoothly(() => {
+        setViewNow({ screen: 'map' })
+        setDataVersion((v) => v + 1)
+      })
     })
     return () => {
       offTask()
       offCal()
       offData()
     }
-  }, [])
+  }, [setView])
 
   return (
     <NavContext.Provider value={setView}>

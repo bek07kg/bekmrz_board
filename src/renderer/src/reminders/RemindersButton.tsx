@@ -144,7 +144,7 @@ export function RemindersButton() {
         createPortal(
           <div
             ref={popRef}
-            className="popover fixed z-50 flex max-h-[min(560px,calc(100vh-90px))] flex-col overflow-hidden animate-[pop_.15s_ease-out]"
+            className="popover fixed z-50 flex max-h-[min(560px,calc(100vh-90px))] flex-col overflow-hidden"
             style={{ top: pos.top, right: pos.right, width: POPOVER_W }}
           >
             <div className="flex items-center gap-2 border-b border-white/[0.06] px-4 py-3">

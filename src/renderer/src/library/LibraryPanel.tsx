@@ -686,7 +686,7 @@ function SectionView({
   }
 
   return (
-    <div className={`lib-section relative mx-auto min-h-full max-w-[860px] px-8 pb-32 pt-6 ${drag ? 'is-drag' : ''}`} {...dnd}>
+    <div className={`lib-section m-tab relative mx-auto min-h-full max-w-[860px] px-8 pb-32 pt-6 ${drag ? 'is-drag' : ''}`} {...dnd}>
       <div className="flex items-start gap-3">
         {builtin && (
           <span className="lib-builtin-icon" title="Встроенный раздел модуля">

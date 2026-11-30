@@ -126,7 +126,7 @@ export function SpaceScreen({ nodeId, taskId }: { nodeId: string; taskId?: strin
                 key={f.attachmentId}
                 role="tab"
                 aria-selected={on}
-                className={`file-tab ${on ? 'is-active' : ''}`}
+                className={`file-tab m-pop ${on ? 'is-active' : ''}`}
                 title={f.name}
                 onClick={() => activateTab(nodeId, f.attachmentId)}
                 onAuxClick={(e) => e.button === 1 && closeTab(nodeId, f.attachmentId)}
@@ -150,12 +150,14 @@ export function SpaceScreen({ nodeId, taskId }: { nodeId: string; taskId?: strin
       )}
 
       {activeFile && (
-        <main className="relative z-10 min-h-0 flex-1">
+        <main key={activeFile.attachmentId} className="m-tab relative z-10 min-h-0 flex-1">
           <DockedViewer file={activeFile} onClose={() => closeTab(nodeId, activeFile.attachmentId)} />
         </main>
       )}
       {/* раздел не размонтируется, пока открыт файл — прокрутка и правки на месте */}
       <main className={`relative z-10 min-h-0 flex-1 ${activeFile ? 'hidden' : ''}`}>
+        {/* смена вкладки — содержимое плавно поднимается */}
+        <div key={current} className="m-tab h-full">
         {current === 'board' ? (
           <Board nodeId={nodeId} initialTaskId={taskId} />
         ) : current === 'notes' ? (
@@ -169,6 +171,7 @@ export function SpaceScreen({ nodeId, taskId }: { nodeId: string; taskId?: strin
             <AttachmentsPanel owner={{ nodeId }} variant="full" />
           </div>
         )}
+        </div>
       </main>
 
       <NodeEditor node={editing ? node : null} onClose={() => setEditing(false)} onSave={(_, p) => void update(p)} />

@@ -34,6 +34,26 @@ export function useModalLayer(open: boolean, onClose: () => void): void {
   }, [open])
 }
 
+/** Длительность ухода модалки — как --dur-fast в index.css. */
+export const EXIT_MS = 180
+
+/**
+ * Показывать элемент ещё EXIT_MS после закрытия — чтобы успела проиграться анимация ухода.
+ * `open` → сразу true; `!open` → true ещё EXIT_MS, потом false.
+ */
+export function usePresence(open: boolean, ms = EXIT_MS): boolean {
+  const [mounted, setMounted] = useState(open)
+  useEffect(() => {
+    if (open) {
+      setMounted(true)
+      return
+    }
+    const t = setTimeout(() => setMounted(false), ms)
+    return () => clearTimeout(t)
+  }, [open, ms])
+  return open || mounted
+}
+
 /** Есть ли открытые модалки над данным слоем (для горячих клавиш нижних слоёв). */
 export const modalDepth = () => modalStack.length
 
@@ -57,27 +77,29 @@ export function Modal({
   footer?: ReactNode
 }) {
   useModalLayer(open, onClose)
+  const mounted = usePresence(open)
+  // на время ухода показываем последнее содержимое (родитель мог уже обнулить данные)
+  const last = useRef({ title, children, footer })
+  if (open) last.current = { title, children, footer }
+  const shown = last.current
 
-  if (!open) return null
+  if (!mounted) return null
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm animate-[fade_.15s_ease-out]"
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+      className={`modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-6 backdrop-blur-sm ${open ? '' : 'is-closing'}`}
+      onMouseDown={(e) => open && e.target === e.currentTarget && onClose()}
     >
-      <div
-        className="modal-panel flex max-h-full w-full flex-col overflow-hidden rounded-3xl animate-[pop_.18s_cubic-bezier(.2,.9,.3,1.2)]"
-        style={{ maxWidth: width }}
-      >
-        {title !== undefined && (
+      <div className="modal-panel flex max-h-full w-full flex-col overflow-hidden rounded-3xl" style={{ maxWidth: width }}>
+        {shown.title !== undefined && (
           <div className="flex items-center gap-3 px-6 pb-2 pt-5">
-            <div className="min-w-0 flex-1 text-[17px] font-semibold tracking-tight">{title}</div>
+            <div className="min-w-0 flex-1 text-[17px] font-semibold tracking-tight">{shown.title}</div>
             <button className="icon-btn" onClick={onClose} aria-label="Закрыть">
               <X size={18} />
             </button>
           </div>
         )}
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-2">{children}</div>
-        {footer && <div className="flex items-center gap-2 border-t border-white/[0.06] px-6 py-4">{footer}</div>}
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-6 pt-2">{shown.children}</div>
+        {shown.footer && <div className="flex items-center gap-2 border-t border-white/[0.06] px-6 py-4">{shown.footer}</div>}
       </div>
     </div>,
     document.body,

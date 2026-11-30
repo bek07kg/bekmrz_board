@@ -277,13 +277,13 @@ function Palette({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex justify-center bg-black/55 px-4 pt-[14vh] backdrop-blur-[3px] animate-[fade_.12s_ease-out]"
+      className="fixed inset-0 z-[60] flex justify-center bg-black/55 px-4 pt-[14vh] backdrop-blur-[3px] m-fade"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <div
         role="dialog"
         aria-label="Поиск"
-        className="modal-panel flex h-fit max-h-[72vh] w-full max-w-[640px] flex-col overflow-hidden rounded-3xl animate-[pop_.15s_ease-out]"
+        className="modal-panel flex h-fit max-h-[72vh] w-full max-w-[640px] flex-col overflow-hidden rounded-3xl m-pop"
       >
         {/* Поле поиска */}
         <div className="relative flex items-center gap-3 px-5">

@@ -291,7 +291,7 @@ export function Board({ nodeId, initialTaskId }: { nodeId: string; initialTaskId
         onDragEnd={onDragEnd}
         onDragCancel={() => setActiveId(null)}
       >
-        <div className="flex min-h-0 flex-1 gap-4 overflow-x-auto px-6 pb-6 pt-2">
+        <div className="m-stagger flex min-h-0 flex-1 gap-4 overflow-x-auto px-6 pb-6 pt-2">
           {columns.map((col, i) => (
             <BoardColumn
               key={col.id}

@@ -94,7 +94,7 @@ export function AddMenu({
   return createPortal(
     <div className="fixed inset-0 z-40" onMouseDown={onClose} onContextMenu={(e) => e.preventDefault()}>
       <div
-        className="add-menu absolute w-[288px] animate-[pop_.14s_ease-out]"
+        className="add-menu m-pop absolute w-[288px]"
         style={{ left: x, top: y }}
         onMouseDown={(e) => e.stopPropagation()}
         onKeyDown={onKeyDown}

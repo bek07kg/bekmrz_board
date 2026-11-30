@@ -25,6 +25,7 @@ import { useNavigate } from '../nav'
 import { RemindersButton } from '../reminders/RemindersButton'
 import { SearchButton } from '../search/SearchPalette'
 import { useConfirm } from '../ui/Modal'
+import { McpDocsButton } from '../agents/McpDocs'
 import { AddMenu, type AddKind } from './AddMenu'
 import { SilkConnectionLine, edgeTypes, setHoveredNode } from './edges'
 import { InfoButton } from './InfoButton'
@@ -120,7 +121,10 @@ const writeSnap = (v: boolean) => {
   }
 }
 
-const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+/** Сколько пауки втягиваются в родителя при «Закрыть» (как node-out в map.css). */
+const LEAVE_MS = 240
+
+const easeInOut =(t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
 const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLElement && !!t.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')
@@ -137,7 +141,7 @@ export function MapScreen({ focusNodeId, expandId }: { focusNodeId?: string; exp
     })
   }, [focusNodeId, expandId])
 
-  if (!data) return <div className="flex h-full items-center justify-center text-sm text-white/40">Загрузка…</div>
+  if (!data) return <div className="h-full" />
   return (
     <ReactFlowProvider>
       <Flow initial={data} focusNodeId={focusNodeId ?? expandId} />
@@ -203,9 +207,10 @@ function Flow({ initial, focusNodeId }: { initial: MapTree; focusNodeId?: string
           const old = n.data.node
           const samePos = Math.abs(f.x - n.position.x) < 0.5 && Math.abs(f.y - n.position.y) < 0.5
           const sameParent = (n.parentId ?? null) === (f.parentId ?? null)
-          if (samePos && sameParent && f.updatedAt === old.updatedAt && f.image === old.image) return n // без перерисовки
+          if (samePos && sameParent && !n.className && f.updatedAt === old.updatedAt && f.image === old.image) return n // без перерисовки
           // выделение, размеры и прочее состояние React Flow сохраняем
-          const next: FlowNode = { ...n, position: samePos ? n.position : { x: f.x, y: f.y }, data: { node: f } }
+          // className — снять is-leaving, если паука открыли снова, пока он втягивался
+          const next: FlowNode = { ...n, className: undefined, position: samePos ? n.position : { x: f.x, y: f.y }, data: { node: f } }
           if (f.parentId) next.parentId = f.parentId
           else delete next.parentId
           return next
@@ -263,15 +268,41 @@ function Flow({ initial, focusNodeId }: { initial: MapTree; focusNodeId?: string
   const toggle = useCallback(
     (id: string) => {
       const next = new Set(expandedRef.current)
-      if (next.has(id)) next.delete(id)
+      const closing = next.has(id)
+      if (closing) next.delete(id)
       else next.add(id)
       expandedRef.current = next
       setExpanded(next)
-      void refresh(next).then(() => {
-        if (next.has(id)) requestAnimationFrame(() => reveal(id))
-      })
+      if (!closing) {
+        void refresh(next).then(() => requestAnimationFrame(() => reveal(id)))
+        return
+      }
+      // «Закрыть»: пауки внутри (на всю глубину) втягиваются в родителя, потом исчезают
+      const all = rf.getNodes()
+      const leaving = new Set<string>()
+      for (let grew = true; grew; ) {
+        grew = false
+        for (const n of all) {
+          if (n.parentId && (n.parentId === id || leaving.has(n.parentId)) && !leaving.has(n.id)) {
+            leaving.add(n.id)
+            grew = true
+          }
+        }
+      }
+      if (!leaving.size || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        void refresh(next)
+        return
+      }
+      setNodes((ns) => ns.map((n) => (leaving.has(n.id) ? { ...n, className: 'is-leaving', selected: false } : n)))
+      setEdges((es) =>
+        es.map((e) =>
+          leaving.has(e.source) || leaving.has(e.target) ? { ...e, className: `${e.className ?? ''} is-leaving` } : e,
+        ),
+      )
+      // набор берём на момент срабатывания: за это время паука могли снова открыть
+      setTimeout(() => void refresh(expandedRef.current), LEAVE_MS)
     },
-    [refresh, reveal],
+    [refresh, reveal, rf, setNodes, setEdges],
   )
 
   const openPage = useCallback((id: string) => navigate({ screen: 'space', nodeId: id }), [navigate])
@@ -645,7 +676,7 @@ function Flow({ initial, focusNodeId }: { initial: MapTree; focusNodeId?: string
           {snap && <Background variant={BackgroundVariant.Dots} gap={GRID} size={1.3} color="rgba(255,255,255,0.13)" />}
 
           <Panel position="top-left" className="!m-4">
-            <div className="glass-bar flex max-w-[52vw] items-center gap-3 py-2 pl-2 pr-4">
+            <div className="glass-bar m-bar flex max-w-[52vw] items-center gap-3 py-2 pl-2 pr-4">
               <button className="shrink-0" onClick={() => navigate({ screen: 'map' })} title="Моя паутина">
                 <LogoIcon size={34} />
               </button>
@@ -657,7 +688,7 @@ function Flow({ initial, focusNodeId }: { initial: MapTree; focusNodeId?: string
           </Panel>
 
           <Panel position="top-right" className="!m-4">
-            <div className="glass-bar flex items-center gap-1 p-1.5">
+            <div className="glass-bar m-bar flex items-center gap-1 p-1.5" style={{ animationDelay: '60ms' }}>
               <button className="bar-btn" onClick={() => createInCenter('space')}>
                 <LayoutGrid size={16} /> Раздел
               </button>
@@ -668,6 +699,7 @@ function Flow({ initial, focusNodeId }: { initial: MapTree; focusNodeId?: string
               <button className="bar-btn" onClick={() => navigate({ screen: 'calendar' })}>
                 <CalendarDays size={16} /> Календарь
               </button>
+              <McpDocsButton />
               <RemindersButton />
               <SearchButton />
               <div className="bar-sep" />
