@@ -44,8 +44,10 @@ export const FilterBar = forwardRef<
     total: number
     done: number
     shown: number
+    /** Кнопки справа (импорт / копирование задач) */
+    actions?: React.ReactNode
   }
->(function FilterBar({ filter, onChange, boardTags, total, done, shown }, searchRef) {
+>(function FilterBar({ filter, onChange, boardTags, total, done, shown, actions }, searchRef) {
   const [tagsOpen, setTagsOpen] = useState(false)
   const active = isFilterActive(filter)
   const set = (p: Partial<BoardFilter>) => onChange({ ...filter, ...p })
@@ -160,6 +162,7 @@ export const FilterBar = forwardRef<
         )}
 
         <div className="ml-auto flex items-center gap-3 pl-2">
+          {actions && <div className="flex items-center gap-1">{actions}</div>}
           <span className="whitespace-nowrap text-[12px] tabular-nums text-white/45">
             {active && <span className="text-white/80">{shown} из </span>}
             {total} {plural(total, ['задача', 'задачи', 'задач'])} · {done} готово

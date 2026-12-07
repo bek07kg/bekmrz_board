@@ -8,6 +8,7 @@ import { attachmentHandlers } from './features/attachments'
 import { agentHandlers } from './features/agents'
 import { eventHandlers } from './features/events'
 import { libraryHandlers } from './features/library'
+import { copyHandlers } from './features/copy'
 import { backupHandlers } from './features/backup'
 import { calendarHandlers } from './features/calendar'
 import { reminderHandlers } from './features/reminders'
@@ -75,7 +76,7 @@ export function ensureCore(): void {
 
 type CoreMethods = Exclude<
   keyof ApiMethods,
-  `calendar.${string}` | `reminders.${string}` | `search.${string}` | `backup.${string}` | `appearance.${string}` | `attachments.${string}` | `agents.${string}` | `events.${string}` | `library.${string}`
+  `calendar.${string}` | `reminders.${string}` | `search.${string}` | `backup.${string}` | `appearance.${string}` | `attachments.${string}` | `agents.${string}` | `events.${string}` | `library.${string}` | `copy.${string}`
 >
 
 const coreHandlers: Pick<ApiMethods, CoreMethods> = {
@@ -405,4 +406,5 @@ export const handlers: ApiMethods = {
   ...agentHandlers,
   ...eventHandlers,
   ...libraryHandlers,
+  ...copyHandlers,
 }

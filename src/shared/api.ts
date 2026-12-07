@@ -317,6 +317,61 @@ export interface SearchResult {
   icon: string
 }
 
+// ── Копирование между пауками ──────────────────────────────
+
+/** Паук, откуда/куда можно копировать задачи и библиотеку. */
+export interface CopyPlace {
+  id: string
+  title: string
+  icon: string
+  color: string
+  role: NodeRole
+  /** Путь предков: «IT › Elite Grand» (без самого паука; пусто — на главной паутине) */
+  path: string
+  /** Сколько задач */
+  tasks: number
+  /** Сколько разделов библиотеки с содержимым */
+  sections: number
+}
+
+export interface CopyTasksOptions {
+  /** Колонка назначения. null/не задано — колонка с тем же названием, что в источнике (иначе первая; «готово» → «готово»). */
+  columnId?: string | null
+  /** Шаги чек-листа (по умолчанию да) */
+  steps?: boolean
+  /** Снять отметки шагов — начать заново (по умолчанию да) */
+  resetSteps?: boolean
+  /** Сроки и напоминания (по умолчанию нет — у нового места свои сроки) */
+  dates?: boolean
+  /** Прикреплённые файлы (по умолчанию да) */
+  files?: boolean
+}
+
+export interface CopyLibraryItem {
+  sectionId: string
+  /** Какие блоки раздела; null/не задано — все */
+  blockIds?: string[] | null
+}
+
+export interface CopyLibraryOptions {
+  /** Картинки и файлы (по умолчанию да) */
+  files?: boolean
+}
+
+/** Что создано копированием — для «Отменить». */
+export interface CopyResult {
+  targetId: string
+  tasks: string[]
+  /** Новые разделы (удаляются при отмене целиком) */
+  sections: string[]
+  /** Блоки, дописанные в уже существующие разделы */
+  blocks: string[]
+  /** Вложения блоков библиотеки */
+  attachments: string[]
+  /** Файлов не нашлось в папке — не скопированы */
+  skippedFiles: number
+}
+
 // ── Резервные копии ────────────────────────────────────────
 
 export interface BackupInfo {
@@ -409,6 +464,14 @@ export interface ApiMethods {
   'library.removeBlock': (id: string) => void
   /** Перенести блоки (в т. ч. в другой раздел): итоговый порядок блоков раздела sectionId. */
   'library.reorderBlocks': (sectionId: string, orderedIds: string[]) => void
+
+  // Копирование задач и библиотеки между пауками (src/main/features/copy.ts) — копии независимы от оригинала
+  /** Все пауки-пространства с числом задач и разделов библиотеки. */
+  'copy.places': () => CopyPlace[]
+  'copy.tasks': (taskIds: string[], targetNodeId: string, opts?: CopyTasksOptions) => Promise<CopyResult>
+  'copy.library': (items: CopyLibraryItem[], targetNodeId: string, opts?: CopyLibraryOptions) => Promise<CopyResult>
+  /** Отменить копирование: удалить всё, что оно создало. */
+  'copy.undo': (result: CopyResult) => void
 
   // Доступ агентов через MCP (src/main/features/agents.ts)
   'agents.getAccess': () => AgentAccess

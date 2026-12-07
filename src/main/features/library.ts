@@ -28,11 +28,11 @@ export const BUILTIN_SECTIONS: { icon: string; title: string }[] = [
   { icon: 'db-schema', title: 'Схема базы данных' },
   { icon: 'design', title: 'Дизайн' },
 ]
-const BUILTIN_ICONS = new Set(BUILTIN_SECTIONS.map((b) => b.icon))
+export const BUILTIN_ICONS = new Set(BUILTIN_SECTIONS.map((b) => b.icon))
 const isBuiltin = (r: Row) => BUILTIN_ICONS.has(str(r.icon))
 
 /** У модуля всегда есть встроенные разделы — создать недостающие (перед остальными). */
-function ensureBuiltins(nodeId: string): void {
+export function ensureBuiltins(nodeId: string): void {
   const node = db().prepare('SELECT role FROM nodes WHERE id = ?').get(nodeId) as Row | undefined
   if (!node || node.role !== 'module') return
   const have = new Set(

@@ -20,6 +20,7 @@ import { useConfirm } from '../ui/Modal'
 import { ColorPicker } from '../ui/pickers'
 import { EMPTY_FILTER, FilterBar, isFilterActive, matchTask, type BoardFilter } from './FilterBar'
 import { TaskCard } from './TaskCard'
+import { CopyButtons } from '../copy/CopyDialog'
 import { TaskModal } from './TaskModal'
 import { collectTags } from './taskMeta'
 import './space.css'
@@ -282,6 +283,7 @@ export function Board({ nodeId, initialTaskId }: { nodeId: string; initialTaskId
         total={counts.total}
         done={counts.done}
         shown={counts.shown}
+        actions={<CopyButtons kind="tasks" nodeId={nodeId} onChanged={() => void refresh()} />}
       />
       <DndContext
         sensors={sensors}

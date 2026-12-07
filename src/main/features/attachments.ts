@@ -198,6 +198,22 @@ async function store(
   return toAttachment(getRow(id))
 }
 
+/**
+ * Скопировать вложение к другому владельцу (копирование задач/библиотеки между пауками):
+ * новый файл в папке и новая строка в базе. null — исходного вложения или файла нет.
+ */
+export async function cloneAttachment(id: string, owner: AttachmentOwner): Promise<Attachment | null> {
+  const r = db().prepare('SELECT * FROM attachments WHERE id = ?').get(String(id)) as Row | undefined
+  if (!r) return null
+  let src: string
+  try {
+    src = pathOf(r)
+  } catch {
+    return null
+  }
+  return store(owner, String(r.name), String(r.mime), (t) => copyFile(src, t))
+}
+
 async function addPaths(owner: AttachmentOwner, paths: string[]): Promise<Attachment[]> {
   const added: Attachment[] = []
   for (const p of paths) {

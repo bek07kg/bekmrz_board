@@ -30,6 +30,7 @@ import { rpc } from '../lib/api'
 import { modalDepth, useConfirm } from '../ui/Modal'
 import { openViewer, type ViewerFile } from '../viewers/FilePreview'
 import { BLOCK_KINDS, BlockView } from './blocks'
+import { CopyButtons } from '../copy/CopyDialog'
 import './library.css'
 
 /** Быстрый старт пустой библиотеки. */
@@ -324,6 +325,7 @@ export function LibraryPanel({ nodeId, database = false }: { nodeId: string; dat
         sections={sections}
         selId={sel?.id ?? null}
         database={database}
+        actions={<CopyButtons kind="library" nodeId={nodeId} onChanged={() => void load()} compact />}
         onSelect={select}
         onAdd={(t) => void addSection(t)}
         onStarters={(titles) => void addStarters(titles)}
@@ -388,10 +390,12 @@ function SectionList({
   onStarters,
   onRemove,
   onReorder,
+  actions,
 }: {
   sections: LibSection[]
   selId: string | null
   database: boolean
+  actions?: React.ReactNode
   onSelect: (id: string) => void
   onAdd: (title: string) => void
   onStarters: (titles: string[]) => void
@@ -417,7 +421,8 @@ function SectionList({
         <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-white/40">
           {database ? 'База данных' : 'Библиотека'}
         </span>
-        <button className="icon-btn ml-auto !h-7 !w-7" onClick={() => setAdding(true)} title="Новый раздел">
+        <div className="ml-auto flex items-center">{actions}</div>
+        <button className="icon-btn !h-7 !w-7" onClick={() => setAdding(true)} title="Новый раздел">
           <Plus size={15} />
         </button>
       </div>
