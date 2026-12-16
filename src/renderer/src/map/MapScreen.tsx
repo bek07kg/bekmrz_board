@@ -141,7 +141,7 @@ const writeDock = (v: boolean) => {
 }
 
 /** Сколько пауки втягиваются в родителя при «Закрыть» (как node-out в map.css). */
-const LEAVE_MS = 240
+const LEAVE_MS = 160
 
 const easeInOut =(t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 
@@ -293,7 +293,7 @@ function Flow({ initial, focusNodeId, routineId }: { initial: MapTree; focusNode
         // запас под панели сверху и подписи снизу
         return a.x < box.left + 40 || a.y < box.top + 110 || b.x > box.right - 40 || b.y > box.bottom - 90
       })
-      if (out) void rf.fitView({ nodes: ids.map((nid) => ({ id: nid })), duration: 500, padding: FIT_PADDING, maxZoom: rf.getZoom() })
+      if (out) void rf.fitView({ nodes: ids.map((nid) => ({ id: nid })), duration: 300, padding: FIT_PADDING, maxZoom: rf.getZoom() })
     },
     [rf],
   )
@@ -548,12 +548,12 @@ function Flow({ initial, focusNodeId, routineId }: { initial: MapTree; focusNode
       const f = from.get(id)
       return f && (Math.abs(f.x - p.x) > 0.5 || Math.abs(f.y - p.y) > 0.5)
     })
-    const fit = () => void rf.fitView({ duration: 600, padding: FIT_PADDING, maxZoom: 1 })
+    const fit = () => void rf.fitView({ duration: 350, padding: FIT_PADDING, maxZoom: 1 })
     if (!moved.length) return fit()
 
     setArranging(true)
     const t0 = performance.now()
-    const D = 650
+    const D = 420
     const step = (now: number) => {
       const k = Math.min(1, (now - t0) / D)
       const e = easeInOut(k)
@@ -654,14 +654,14 @@ function Flow({ initial, focusNodeId, routineId }: { initial: MapTree; focusNode
   useEffect(() => {
     if (!focusNodeId) return
     const t = setTimeout(() => {
-      void rf.fitView({ nodes: [{ id: focusNodeId }], maxZoom: 1.1, duration: 600, padding: 0.8 })
+      void rf.fitView({ nodes: [{ id: focusNodeId }], maxZoom: 1.1, duration: 350, padding: 0.8 })
       setNodes((ns) => ns.map((n) => ({ ...n, selected: n.id === focusNodeId })))
-    }, 80)
+    }, 30)
     return () => clearTimeout(t)
   }, [focusNodeId, rf, setNodes])
 
   const focusCore = () => {
-    if (coreId) void rf.fitView({ nodes: [{ id: coreId }], maxZoom: 1, duration: 500, padding: 0.6 })
+    if (coreId) void rf.fitView({ nodes: [{ id: coreId }], maxZoom: 1, duration: 300, padding: 0.6 })
   }
 
   return (
@@ -741,7 +741,7 @@ function Flow({ initial, focusNodeId, routineId }: { initial: MapTree; focusNode
           </Panel>
 
           <Panel position="top-right" className="!m-4">
-            <div className="glass-bar m-bar flex items-center gap-1 p-1.5" style={{ animationDelay: '60ms' }}>
+            <div className="glass-bar m-bar flex items-center gap-1 p-1.5" style={{ animationDelay: '30ms' }}>
               <button className="bar-btn" onClick={() => createInCenter('space')}>
                 <LayoutGrid size={16} /> Раздел
               </button>

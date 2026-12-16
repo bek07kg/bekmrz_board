@@ -56,9 +56,10 @@ textarea {
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in: cubic-bezier(0.55, 0, 0.75, 0.2);
   --ease-spring: cubic-bezier(0.34, 1.36, 0.64, 1);
-  --dur-fast: 0.18s;
-  --dur: 0.32s;
-  --dur-slow: 0.5s;
+  /* короткие длительности: интерфейс должен отвечать сразу, движение — только подсказка */
+  --dur-fast: 0.12s;
+  --dur: 0.18s;
+  --dur-slow: 0.24s;
 }
 
 @keyframes fade {
@@ -75,22 +76,20 @@ textarea {
 @keyframes pop {
   from {
     opacity: 0;
-    transform: scale(0.94) translateY(6px);
-    filter: blur(2px);
+    transform: scale(0.97) translateY(4px);
   }
 }
 @keyframes pop-out {
   to {
     opacity: 0;
-    transform: scale(0.96) translateY(4px);
-    filter: blur(2px);
+    transform: scale(0.98) translateY(3px);
   }
 }
 /* содержимое экрана/вкладки поднимается снизу */
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(6px);
   }
 }
 /* панель выезжает справа */
@@ -102,7 +101,7 @@ textarea {
 }
 
 /* Утилиты появления: .m-rise — подняться, .m-pop — всплыть, .m-fade — проявиться.
-   .m-stagger > * — дети по очереди (до 12-го, дальше — разом). */
+   .m-stagger > * — дети по очереди (до 8-го, дальше — разом). */
 .m-fade {
   animation: fade var(--dur) var(--ease-out) backwards;
 }
@@ -115,17 +114,13 @@ textarea {
 .m-stagger > * {
   animation: rise var(--dur-slow) var(--ease-out) backwards;
 }
-.m-stagger > :nth-child(2) { animation-delay: 30ms; }
-.m-stagger > :nth-child(3) { animation-delay: 60ms; }
-.m-stagger > :nth-child(4) { animation-delay: 90ms; }
-.m-stagger > :nth-child(5) { animation-delay: 120ms; }
-.m-stagger > :nth-child(6) { animation-delay: 150ms; }
-.m-stagger > :nth-child(7) { animation-delay: 175ms; }
-.m-stagger > :nth-child(8) { animation-delay: 200ms; }
-.m-stagger > :nth-child(9) { animation-delay: 220ms; }
-.m-stagger > :nth-child(10) { animation-delay: 240ms; }
-.m-stagger > :nth-child(11) { animation-delay: 255ms; }
-.m-stagger > :nth-child(n + 12) { animation-delay: 270ms; }
+.m-stagger > :nth-child(2) { animation-delay: 15ms; }
+.m-stagger > :nth-child(3) { animation-delay: 30ms; }
+.m-stagger > :nth-child(4) { animation-delay: 45ms; }
+.m-stagger > :nth-child(5) { animation-delay: 60ms; }
+.m-stagger > :nth-child(6) { animation-delay: 70ms; }
+.m-stagger > :nth-child(7) { animation-delay: 80ms; }
+.m-stagger > :nth-child(n + 8) { animation-delay: 90ms; }
 
 /* Модалки: появление и уход (класс is-closing ставит Modal на время ухода) */
 .modal-backdrop {
@@ -142,25 +137,28 @@ textarea {
   animation: pop-out var(--dur-fast) var(--ease-in) forwards;
 }
 
-/* Переход между экранами (View Transitions): старый экран тает, новый проявляется */
+/* Переход между экранами (View Transitions): короткое растворение без размытия и масштаба —
+   blur на весь экран дорого стоит видеокарте, а пока переход идёт, клики раньше не доходили до экрана. */
+::view-transition {
+  pointer-events: none; /* новый экран кликабелен сразу, не дожидаясь конца перехода */
+}
+::view-transition-group(root) {
+  animation-duration: 0.16s; /* по умолчанию 0.25s — переход тянулся бы дольше самих анимаций */
+}
 ::view-transition-old(root) {
-  animation: vt-out 0.2s var(--ease-in) both;
+  animation: vt-out 0.1s linear both;
 }
 ::view-transition-new(root) {
-  animation: vt-in 0.42s var(--ease-out) both;
+  animation: vt-in 0.16s var(--ease-out) both;
 }
 @keyframes vt-out {
   to {
     opacity: 0;
-    transform: scale(0.985);
-    filter: blur(3px);
   }
 }
 @keyframes vt-in {
   from {
     opacity: 0;
-    transform: scale(1.012);
-    filter: blur(3px);
   }
 }
 
@@ -685,7 +683,7 @@ textarea {
 
 /* Вкладка/раздел сменился — содержимое мягко поднимается */
 .m-tab {
-  animation: rise 0.42s var(--ease-out) backwards;
+  animation: rise var(--dur-slow) var(--ease-out) backwards;
 }
 
 /* Инструкция MCP внутри программы */
@@ -737,7 +735,7 @@ textarea {
   }
 }
 .m-bar {
-  animation: bar-in 0.55s var(--ease-out) backwards;
+  animation: bar-in 0.26s var(--ease-out) backwards;
 }
 
 /* ── Значки пауков: монохромные, светятся ──

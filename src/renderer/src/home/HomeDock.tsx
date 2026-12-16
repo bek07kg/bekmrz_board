@@ -103,7 +103,7 @@ export function HomeDock({ routineId }: { routineId?: string }) {
         title="Задачи"
         closed={closed.has('stats')}
         onToggle={toggle}
-        delay={90}
+        delay={30}
         summary={
           totals && (
             <>
@@ -124,7 +124,7 @@ export function HomeDock({ routineId }: { routineId?: string }) {
         title="Цели"
         closed={closed.has('goals')}
         onToggle={toggle}
-        delay={130}
+        delay={50}
         summary={
           goals.length > 0 && (
             <>
@@ -143,7 +143,7 @@ export function HomeDock({ routineId }: { routineId?: string }) {
         title="Регулярные"
         closed={closed.has('routines')}
         onToggle={toggle}
-        delay={170}
+        delay={70}
         summary={routines.length > 0 && `${routinesDone} из ${routines.length}`}
       >
         <RoutinesCard api={routinesApi} onEdit={setRoutine} onOpenAll={() => setAllRoutines(true)} />

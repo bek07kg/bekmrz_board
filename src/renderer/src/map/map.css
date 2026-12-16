@@ -61,8 +61,9 @@
   .spider-legs.is-core .leg-glow {
     stroke-opacity: 0.07;
   }
-  /* «дыхание»: каждая нога едва покачивается вокруг своего основания */
-  .spider-legs.is-core .leg {
+  /* «дыхание»: каждая нога едва покачивается вокруг своего основания — только под курсором.
+     Постоянно не крутим: анимация SVG-трансформа пересчитывает раскладку каждый кадр (грузит процессор в простое). */
+  .react-flow__node-core:hover .spider-legs.is-core .leg {
     animation: leg-breathe 5.6s ease-in-out infinite alternate;
   }
   .spider-legs.is-space {
@@ -171,7 +172,7 @@
     border: 1px dashed rgb(255 255 255 / 0.16);
     box-shadow: 0 14px 40px -14px rgb(0 0 0 / 0.9);
     pointer-events: none;
-    animation: core-hint-in 0.5s ease-out both;
+    animation: core-hint-in 0.3s ease-out both;
   }
   .core-hint b {
     font-weight: 600;
@@ -400,9 +401,8 @@
   stroke-linecap: round;
   stroke-dasharray: 4 96;
   stroke-dashoffset: 100;
-  opacity: 0.3;
+  opacity: 0;
   pointer-events: none;
-  animation: silk-shimmer 7s linear infinite;
   transition: opacity 0.2s;
 }
 .map-canvas .silk-knot {
@@ -416,8 +416,11 @@
 .map-canvas .silk-edge.is-active .silk-halo {
   stroke-opacity: 0.07;
 }
+/* Блик бежит только по активной нити (под курсором / выбранной): бесконечная анимация на каждой нити
+   перерисовывала всю паутину каждый кадр, даже когда ничего не происходит. */
 .map-canvas .silk-edge.is-active .silk-shimmer {
   opacity: 0.9;
+  animation: silk-shimmer 7s linear infinite;
 }
 .map-canvas .silk-edge.is-active .silk-knot {
   fill: #fff;
@@ -436,7 +439,7 @@
 }
 .map-canvas .silk-connection .silk-shimmer {
   opacity: 1;
-  animation-duration: 1.4s;
+  animation: silk-shimmer 1.4s linear infinite;
 }
 .map-canvas .silk-connection-tip {
   fill: #0b0b0d;
@@ -604,30 +607,29 @@
 @keyframes core-in {
   from {
     opacity: 0;
-    transform: scale(0.82);
-    filter: blur(6px);
+    transform: scale(0.9);
   }
 }
 .map-canvas .react-flow__node .space-spider,
 .map-canvas .react-flow__node .note-node {
-  animation: node-in 0.62s var(--ease-spring) backwards;
+  animation: node-in 0.34s var(--ease-spring) backwards;
 }
 .map-canvas .react-flow__node .core-spider {
-  animation: core-in 0.8s var(--ease-out) backwards;
+  animation: core-in 0.3s var(--ease-out) backwards;
 }
 .map-canvas .react-flow__node.is-leaving {
   pointer-events: none;
 }
 .map-canvas .react-flow__node.is-leaving .space-spider,
 .map-canvas .react-flow__node.is-leaving .note-node {
-  animation: node-out 0.26s var(--ease-in) forwards;
+  animation: node-out 0.16s var(--ease-in) forwards;
 }
 /* нити: проявляются чуть позже узлов, при уходе — гаснут вместе с ними */
 .map-canvas .react-flow__edge {
-  animation: fade 0.6s var(--ease-out) 0.12s backwards;
+  animation: fade 0.3s var(--ease-out) 0.06s backwards;
 }
 .map-canvas .react-flow__edge.is-leaving {
-  animation: fade-out 0.2s var(--ease-in) forwards;
+  animation: fade-out 0.14s var(--ease-in) forwards;
 }
 /* панель над пауком растёт из него */
 .node-toolbar {
