@@ -1,0 +1,411 @@
+/* Панель главного экрана (HomeDock.tsx): сводка задач, цели, регулярные дела */
+
+.dock {
+  display: flex;
+  width: 356px;
+  max-height: calc(100vh - 190px);
+  flex-direction: column;
+  gap: 0.55rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 2px;
+  scrollbar-width: thin;
+}
+
+.dock-card {
+  flex-shrink: 0;
+  padding: 0.35rem;
+}
+
+.dock-head {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.55rem;
+  height: 2.15rem;
+  padding: 0 0.55rem 0 0.35rem;
+  border-radius: 0.8rem;
+  text-align: left;
+  transition: background var(--dur-fast, 0.15s) var(--ease-out, ease);
+}
+.dock-head:hover {
+  background: rgb(255 255 255 / 0.04);
+}
+.dock-head-icon {
+  display: flex;
+  height: 1.6rem;
+  width: 1.6rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.55rem;
+  color: rgb(255 255 255 / 0.75);
+  background: rgb(255 255 255 / 0.06);
+  border: 1px solid rgb(255 255 255 / 0.08);
+}
+.dock-head-title {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.dock-head-summary {
+  margin-left: auto;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: rgb(255 255 255 / 0.45);
+}
+.dock-head-chev {
+  flex-shrink: 0;
+  color: rgb(255 255 255 / 0.35);
+  transition: transform var(--dur-fast, 0.15s) var(--ease-out, ease);
+}
+.dock-card.is-closed .dock-head-chev {
+  transform: rotate(-90deg);
+}
+
+.dock-body {
+  padding: 0.5rem 0.45rem 0.45rem;
+}
+
+/* ── Сводка задач ── */
+.dock-stat {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.1rem;
+  padding: 0.45rem 0.5rem 0.4rem;
+  border-radius: 0.75rem;
+  background: rgb(255 255 255 / 0.03);
+  border: 1px solid rgb(255 255 255 / 0.06);
+  transition:
+    background var(--dur-fast, 0.15s) var(--ease-out, ease),
+    border-color var(--dur-fast, 0.15s) var(--ease-out, ease);
+}
+.dock-stat:hover {
+  background: rgb(255 255 255 / 0.06);
+}
+.dock-stat.is-on {
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+  border-color: color-mix(in srgb, var(--c) 45%, transparent);
+}
+.dock-stat-n {
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--c);
+}
+.dock-stat-n.is-alert {
+  text-shadow: 0 0 14px color-mix(in srgb, var(--c) 70%, transparent);
+}
+.dock-stat-label {
+  max-width: 100%;
+  font-size: 10.5px;
+  line-height: 1.2;
+  text-align: left;
+  color: rgb(255 255 255 / 0.45);
+}
+
+.dock-count {
+  flex-shrink: 0;
+  min-width: 1.4rem;
+  padding: 0 0.35rem;
+  border-radius: 99px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.15rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 12%, transparent);
+}
+
+.dock-task {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 0.45rem;
+  height: 1.75rem;
+  padding: 0 0.45rem;
+  border-radius: 0.55rem;
+  text-align: left;
+  font-size: 12.5px;
+  color: rgb(255 255 255 / 0.7);
+  transition: background 0.15s, color 0.15s;
+}
+.dock-task:hover {
+  background: rgb(255 255 255 / 0.05);
+  color: #fff;
+}
+.dock-task-dot {
+  height: 6px;
+  width: 6px;
+  flex-shrink: 0;
+  border-radius: 99px;
+}
+
+/* ── Строки списков (цели, регулярные) ── */
+.dock-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.1rem;
+  padding: 0.25rem 0.45rem;
+  border-radius: 0.65rem;
+  font-size: 13px;
+  color: rgb(255 255 255 / 0.85);
+  cursor: pointer;
+  transition: background var(--dur-fast, 0.15s) var(--ease-out, ease);
+}
+.dock-row:hover {
+  background: rgb(255 255 255 / 0.045);
+}
+.dock-row.is-dim {
+  opacity: 0.6;
+}
+
+.dock-add {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.15rem;
+  padding: 0 0.65rem;
+  border-radius: 0.75rem;
+  background: rgb(255 255 255 / 0.035);
+  border: 1px solid rgb(255 255 255 / 0.07);
+  transition: border-color 0.15s, background 0.15s;
+}
+.dock-add:focus-within {
+  border-color: rgb(255 255 255 / 0.22);
+  background: rgb(255 255 255 / 0.06);
+}
+.dock-add input {
+  min-width: 0;
+  flex: 1;
+  background: transparent;
+  outline: none;
+  font-size: 13px;
+}
+.dock-add input::placeholder {
+  color: rgb(255 255 255 / 0.3);
+}
+
+.dock-more {
+  padding: 0.25rem 0.45rem;
+  font-size: 11.5px;
+  color: rgb(255 255 255 / 0.4);
+}
+.dock-more:hover {
+  color: #fff;
+}
+
+.dock-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.45rem;
+  border-radius: 0.5rem;
+  font-size: 12px;
+  color: rgb(255 255 255 / 0.5);
+  transition: color 0.15s, background 0.15s;
+}
+.dock-link:hover {
+  color: #fff;
+  background: rgb(255 255 255 / 0.05);
+}
+
+/* ── Цели ── */
+.goal-check {
+  display: flex;
+  height: 17px;
+  width: 17px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 99px;
+  border: 1.5px solid color-mix(in srgb, var(--c) 70%, transparent);
+  transition: all 0.15s;
+}
+.goal-check:hover {
+  border-color: #34d399;
+}
+.goal-check.is-on {
+  color: #000;
+  background: #34d399;
+  border-color: #34d399;
+}
+.goal-pill {
+  flex-shrink: 0;
+  padding: 0 0.4rem;
+  border-radius: 99px;
+  font-size: 10.5px;
+  line-height: 1.1rem;
+  color: #f59e0b;
+  background: rgb(245 158 11 / 0.12);
+}
+
+.goal-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.goal-seg > button {
+  height: 2rem;
+  padding: 0 0.85rem;
+  border-radius: 99px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: rgb(255 255 255 / 0.55);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  transition: all 0.15s;
+}
+.goal-seg > button:hover {
+  color: #fff;
+}
+.goal-seg > button.is-on {
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 14%, transparent);
+  border-color: color-mix(in srgb, var(--c) 50%, transparent);
+}
+
+.goal-col {
+  display: flex;
+  min-height: 300px;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  border-radius: 1.1rem;
+  background: rgb(255 255 255 / 0.02);
+  border: 1px solid rgb(255 255 255 / 0.06);
+  transition: border-color 0.15s, background 0.15s;
+}
+.goal-col.is-over {
+  background: color-mix(in srgb, var(--c) 7%, transparent);
+  border-color: color-mix(in srgb, var(--c) 45%, transparent);
+}
+.goal-col-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.2rem;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.8);
+}
+.goal-card {
+  padding: 0.75rem 0.85rem;
+  border-radius: 0.9rem;
+  background: rgb(255 255 255 / 0.04);
+  border: 1px solid rgb(255 255 255 / 0.07);
+  border-left: 2px solid var(--c);
+  cursor: grab;
+  transition: background 0.15s, transform 0.2s var(--ease-spring, ease);
+}
+.goal-card:hover {
+  background: rgb(255 255 255 / 0.07);
+}
+.goal-card:active {
+  cursor: grabbing;
+}
+.goal-empty {
+  padding: 1.5rem 0.5rem;
+  border-radius: 0.8rem;
+  border: 1px dashed rgb(255 255 255 / 0.08);
+  text-align: center;
+  font-size: 12px;
+  color: rgb(255 255 255 / 0.25);
+}
+
+/* ── Регулярные дела ── */
+.routine-check {
+  display: flex;
+  height: 18px;
+  width: 18px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.4rem;
+  border: 1.5px solid rgb(255 255 255 / 0.3);
+  transition: all 0.15s;
+}
+.routine-check:hover:not(:disabled) {
+  border-color: #34d399;
+}
+.routine-check:disabled {
+  opacity: 0.35;
+}
+.routine-check.is-on,
+.routine-status.is-on .routine-check {
+  color: #000;
+  background: #34d399;
+  border-color: #34d399;
+}
+.routine-check.is-big {
+  height: 20px;
+  width: 20px;
+}
+
+.routine-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  height: 2.4rem;
+  padding: 0 1rem 0 0.75rem;
+  border-radius: 0.85rem;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.8);
+  background: rgb(255 255 255 / 0.05);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  transition: all 0.2s var(--ease-out, ease);
+}
+.routine-status:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.08);
+}
+.routine-status.is-on {
+  color: #34d399;
+  background: rgb(52 211 153 / 0.1);
+  border-color: rgb(52 211 153 / 0.4);
+  box-shadow: 0 0 22px -8px rgb(52 211 153 / 0.6);
+}
+.routine-status:disabled {
+  opacity: 0.5;
+}
+
+.routine-day {
+  height: 2rem;
+  min-width: 2.6rem;
+  padding: 0 0.6rem;
+  border-radius: 0.65rem;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: rgb(255 255 255 / 0.55);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  transition: all 0.15s;
+}
+.routine-day:hover {
+  color: #fff;
+}
+.routine-day.is-on {
+  color: #000;
+  background: #fff;
+  border-color: #fff;
+}
+
+.routine-history {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 3px;
+}
+.routine-history > span {
+  height: 7px;
+  width: 7px;
+  border-radius: 99px;
+  background: rgb(255 255 255 / 0.12);
+}
+.routine-history > span.is-ok {
+  background: #34d399;
+  box-shadow: 0 0 6px rgb(52 211 153 / 0.6);
+}

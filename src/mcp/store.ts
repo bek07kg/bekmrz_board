@@ -5,7 +5,10 @@
  * Наружу картинки (data URL) не отдаём — только признак hasImage.
  */
 import { randomUUID } from 'node:crypto'
+import { copyFileSync, mkdirSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { basename, join, resolve } from 'node:path'
 import type { DatabaseSync } from 'node:sqlite'
+import { MIME_EXT, mimeOf, safeExt } from '../shared/mime'
 import { childOffset, freeChildPos, outwardOf, sizeOfKind, type LayoutNode } from '../shared/treeLayout'
 import { writeTx, type Row } from './db'
 import { DEFAULT_ROLE_ICON } from '../shared/icons'
@@ -90,7 +93,14 @@ export class Store {
   private hiddenCache: { nodes: Set<string>; tasks: Set<string> } | null = null
   private treeCache: Map<string, Row> | null = null
 
-  constructor(private readonly db: DatabaseSync) {
+  /**
+   * @param filesDir папка файлов вложений программы (`files` рядом с базой, у dev-базы — `files-dev`);
+   *   без неё агенты не могут прикреплять файлы.
+   */
+  constructor(
+    private readonly db: DatabaseSync,
+    private readonly filesDir: string | null = null,
+  ) {
     const cols = new Set((this.db.prepare('PRAGMA table_info(nodes)').all() as Row[]).map((c) => c.name as string))
     const tables = new Set(
       (this.db.prepare(`SELECT name FROM sqlite_master WHERE type = 'table'`).all() as Row[]).map((r) => r.name as string),
@@ -306,7 +316,10 @@ export class Store {
 
   /** Полная задача (с пространством, колонкой и шагами). */
   getTask(id: string) {
-    return this.taskOut(this.taskRow(id), this.stepsOf(id), { space: true })
+    const files = this.all('SELECT id, name, mime, size FROM attachments WHERE task_id = ? ORDER BY created_at', id).map(
+      (a) => ({ id: a.id as string, name: a.name as string, mime: a.mime as string, size: fmtSize(Number(a.size)) }),
+    )
+    return { ...this.taskOut(this.taskRow(id), this.stepsOf(id), { space: true }), ...(files.length ? { files } : {}) }
   }
 
   private nodeOut(r: Row, full: boolean) {
@@ -1361,6 +1374,176 @@ export class Store {
       return this.blockOut(this.get('SELECT * FROM lib_blocks WHERE id = ?', blockId)!)
     })
   }
+
+  // ── Файлы от агента ──
+
+  /**
+   * Прикрепить файлы (фото, видео, документы…) туда, где агент работает:
+   *  - task — к задаче;
+   *  - space (модуль / база данных) — в раздел библиотеки section (по умолчанию «Файлы»; нет такого — создаётся):
+   *    картинки — блоком «картинка», остальное — блоком «файл», с пометкой «агент»;
+   *  - space (раздел / проект) — во вкладку «Файлы» паука.
+   * Источник: paths — пути к файлам на диске (копируются), files — содержимое base64 (для небольших файлов).
+   */
+  attachFiles(input: {
+    paths?: string[]
+    files?: { name: string; base64: string }[]
+    task?: string
+    space?: string
+    section?: string
+    caption?: string
+  }) {
+    if (!this.filesDir) throw new Error('Папка файлов программы не найдена — прикреплять файлы нельзя.')
+    const sources: { name: string; size: number; write: (target: string) => void }[] = []
+    for (const p of input.paths ?? []) {
+      const src = resolve(String(p))
+      let st
+      try {
+        st = statSync(src)
+      } catch {
+        throw new NotFound(`Файл не найден: ${src}`)
+      }
+      if (!st.isFile()) throw new Error(`«${src}» — не файл (папку прикрепить нельзя — укажите сами файлы)`)
+      if (st.size > MAX_AGENT_FILE) throw new Error(`«${basename(src)}» больше ${fmtSize(MAX_AGENT_FILE)}`)
+      sources.push({ name: basename(src), size: st.size, write: (t) => copyFileSync(src, t) })
+    }
+    for (const f of input.files ?? []) {
+      const data = Buffer.from(String(f.base64 ?? '').replace(/^data:[^,]*,/, ''), 'base64')
+      if (!data.length) throw new Error(`Пустой файл «${f.name}»`)
+      if (data.length > MAX_AGENT_BASE64) {
+        throw new Error(`«${f.name}» больше ${fmtSize(MAX_AGENT_BASE64)} — передайте путь к файлу (paths)`)
+      }
+      sources.push({ name: String(f.name ?? ''), size: data.length, write: (t) => writeFileSync(t, data) })
+    }
+    if (!sources.length) throw new Error('Нет файлов: укажите paths (пути на диске) или files (base64)')
+    if (sources.length > 20) throw new Error('Не больше 20 файлов за раз')
+
+    // куда
+    type Target =
+      | { kind: 'task'; taskId: string; label: string }
+      | { kind: 'library'; nodeId: string; section: string; label: string }
+      | { kind: 'node'; nodeId: string; label: string }
+    let target: Target
+    let note: string | undefined
+    if (input.task) {
+      if (input.space) throw new Error('Укажите что-то одно: task или space')
+      const t = this.taskRow(input.task)
+      target = { kind: 'task', taskId: t.id as string, label: `задача «${t.title as string}»` }
+    } else if (input.space) {
+      const node = this.nodeRow(input.space, 'space')
+      const role = this.hasTree ? String(node.role || 'section') : 'section'
+      const where = this.hasTree ? this.pathOf(node.id as string) : String(node.title)
+      if ((role === 'module' || role === 'database') && this.hasLib) {
+        const section = String(input.section ?? '').trim() || 'Файлы'
+        target = { kind: 'library', nodeId: node.id as string, section, label: `${where} › библиотека › «${section}»` }
+      } else {
+        if (input.section) note = 'У разделов и проектов нет библиотеки — файлы во вкладке «Файлы» паука.'
+        target = { kind: 'node', nodeId: node.id as string, label: `${where} › Файлы` }
+      }
+    } else {
+      throw new Error('Куда прикрепить: task (id задачи) или space (пространство)')
+    }
+
+    // сначала копируем файлы в папку программы, потом одной транзакцией записываем в базу
+    mkdirSync(this.filesDir, { recursive: true })
+    const made: { id: string; file: string; name: string; mime: string; size: number }[] = []
+    try {
+      for (const src of sources) {
+        const id = randomUUID()
+        const name = cleanFileName(src.name)
+        const mime = mimeOf(name)
+        const file = `${id}${safeExt(name) || MIME_EXT[mime] || ''}`
+        const path = join(this.filesDir, file)
+        try {
+          src.write(`${path}.part`)
+          renameSync(`${path}.part`, path)
+        } catch (err) {
+          rmSync(`${path}.part`, { force: true })
+          throw new Error(`Не удалось сохранить «${name}»: ${err instanceof Error ? err.message : String(err)}`)
+        }
+        made.push({ id, file, name, mime, size: statSync(path).size })
+      }
+      return writeTx(this.db, () => {
+        const t = now()
+        let sectionOut: { id: string; title: string; created?: boolean } | undefined
+        let sectionId: string | null = null
+        if (target.kind === 'library') {
+          const found = this.findSection(target.nodeId, target.section)
+          if (found) {
+            sectionId = found.id as string
+            sectionOut = { id: sectionId, title: found.title as string }
+          } else {
+            if (UUID_RE.test(target.section)) throw this.sectionMissing(target.nodeId, target.section)
+            sectionId = randomUUID()
+            const title = target.section.slice(0, 200)
+            const m = this.get('SELECT COALESCE(MAX(position), 0) + 1 AS m FROM lib_sections WHERE node_id = ?', target.nodeId)
+            this.run(
+              `INSERT INTO lib_sections (id, node_id, title, icon, position, agent_hidden, created_at, updated_at)
+               VALUES (?, ?, ?, '', ?, 0, ?, ?)`,
+              sectionId,
+              target.nodeId,
+              title,
+              Number(m?.m ?? 1),
+              t,
+              t,
+            )
+            sectionOut = { id: sectionId, title, created: true }
+          }
+        }
+        let pos = sectionId
+          ? Number(this.get('SELECT COALESCE(MAX(position), 0) AS m FROM lib_blocks WHERE section_id = ?', sectionId)?.m ?? 0)
+          : 0
+        const out = []
+        for (const f of made) {
+          this.run(
+            `INSERT INTO attachments (id, task_id, node_id, name, mime, size, file, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            f.id,
+            target.kind === 'task' ? target.taskId : null,
+            target.kind === 'task' ? null : target.nodeId,
+            f.name,
+            f.mime,
+            f.size,
+            f.file,
+            t,
+          )
+          let blockId: string | undefined
+          if (sectionId) {
+            blockId = randomUUID()
+            pos += 1
+            this.run(
+              `INSERT INTO lib_blocks (id, section_id, type, text, url, data, position, author, created_at, updated_at)
+               VALUES (?, ?, ?, ?, '', ?, ?, 'agent', ?, ?)`,
+              blockId,
+              sectionId,
+              f.mime.startsWith('image/') ? 'image' : 'file',
+              String(input.caption ?? '').trim().slice(0, 2000),
+              f.id,
+              pos,
+              t,
+              t,
+            )
+          }
+          out.push(compact({ id: f.id, name: f.name, mime: f.mime, size: fmtSize(f.size), blockId }))
+        }
+        if (target.kind === 'task') this.run('UPDATE tasks SET updated_at = ? WHERE id = ?', t, target.taskId)
+        if (sectionId) this.run('UPDATE lib_sections SET updated_at = ? WHERE id = ?', t, sectionId)
+        return compact({ attachedTo: target.label, section: sectionOut, files: out, note })
+      })
+    } catch (err) {
+      for (const f of made) rmSync(join(this.filesDir, f.file), { force: true })
+      throw err
+    }
+  }
+}
+
+/** Файл от агента по пути — не больше 2 ГБ; base64 — не больше 25 МБ (иначе пусть передаст путь). */
+const MAX_AGENT_FILE = 2 * 1024 * 1024 * 1024
+const MAX_AGENT_BASE64 = 25 * 1024 * 1024
+
+/** Имя файла для показа: без пути и управляющих символов. */
+function cleanFileName(name: string): string {
+  const n = basename(String(name).replace(/\\/g, '/')).replace(/[\u0000-\u001f]/g, '').trim().slice(0, 200)
+  return n || 'файл'
 }
 
 /** Блоки, которые агент может писать и менять. */

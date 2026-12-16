@@ -4,8 +4,8 @@ import type { CalEvent, CalEventPatch, NewCalEvent } from '@shared/api'
 import { ReminderPicker, eventPresets } from '../reminders/ReminderField'
 import { useConfirm } from '../ui/Modal'
 import { Field } from '../ui/pickers'
-import { fullName, type SpaceInfo } from './spaces'
-import { iconText } from '@shared/icons'
+import { SpacePicker } from '../ui/SpaceTree'
+import { type SpaceInfo } from './spaces'
 
 interface Draft {
   title: string
@@ -151,22 +151,18 @@ export function EventEditor({
             )}
           </div>
         </Field>
+        {/* не <label>: клик по строке дерева «нажал» бы кнопку выбора */}
         {!event && nodeChoices && nodeChoices.length > 0 && (
-          <Field label="Модуль">
-            <select
-              className="input !w-auto max-w-64 [color-scheme:dark]"
-              value={d.nodeId ?? ''}
-              onChange={(e) => set('nodeId', e.target.value || null)}
-            >
-              <option value="">Общее — без модуля</option>
-              {nodeChoices.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {iconText(s.icon) ? `${iconText(s.icon)} ` : ''}
-                  {fullName(s)}
-                </option>
-              ))}
-            </select>
-          </Field>
+          <div>
+            <span className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-white/40">Модуль</span>
+            <SpacePicker
+              items={nodeChoices}
+              value={d.nodeId ?? null}
+              onChange={(id) => set('nodeId', id)}
+              noneLabel="Общее — без модуля"
+              storageKey="event"
+            />
+          </div>
         )}
       </div>
 

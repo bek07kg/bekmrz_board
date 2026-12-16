@@ -40,6 +40,21 @@ export interface MapNode {
  */
 export type NodeRole = 'section' | 'project' | 'module' | 'database'
 
+/** Что лежит внутри паука (вместе со всеми вложенными) — из-за этого его нельзя удалить. */
+export interface NodeContents {
+  id: string
+  title: string
+  tasks: number
+  /** Записи библиотеки (блоки) */
+  blocks: number
+  /** Файлы во вкладке «Файлы» */
+  files: number
+  /** Свои дела в календаре */
+  events: number
+  /** Заметки на карте внутри */
+  notes: number
+}
+
 export interface MapEdge {
   id: string
   source: string
@@ -332,6 +347,8 @@ export interface CopyPlace {
   tasks: number
   /** Сколько разделов библиотеки с содержимым */
   sections: number
+  /** Родитель (для дерева); null — главная паутина */
+  parentId: string | null
 }
 
 export interface CopyTasksOptions {
@@ -372,6 +389,136 @@ export interface CopyResult {
   skippedFiles: number
 }
 
+// ── Сводка задач (главный экран) ───────────────────────────
+
+/** Состояние задачи по её колонке: новая, в работе, на проверке, готово. */
+export type TaskStage = 'new' | 'work' | 'review' | 'done'
+
+export interface TaskCounts {
+  total: number
+  done: number
+  new: number
+  work: number
+  review: number
+  /** Срок прошёл, а задача не в «готово» */
+  overdue: number
+}
+
+/** Паук в сводке: свои задачи (без детей — их сумму считает интерфейс по дереву). */
+export interface StatsSpace {
+  id: string
+  parentId: string | null
+  title: string
+  icon: string
+  color: string
+  role: NodeRole
+  own: TaskCounts
+}
+
+/** Открытая задача для сводки (не «готово»). */
+export interface StatsTask {
+  id: string
+  nodeId: string
+  title: string
+  stage: Exclude<TaskStage, 'done'>
+  dueDate: string | null
+  overdue: boolean
+  priority: Priority
+}
+
+export interface StatsOverview {
+  /** Сегодня 'YYYY-MM-DD' (локально) — от него считается «просрочено» */
+  today: string
+  spaces: StatsSpace[]
+  tasks: StatsTask[]
+}
+
+// ── Регулярные дела ────────────────────────────────────────
+
+/** day — каждые N дней; week — каждые N недель (в выбранные дни); month — каждые N месяцев (такого-то числа). */
+export type RepeatUnit = 'day' | 'week' | 'month'
+
+export interface RoutineStep {
+  id: string
+  routineId: string
+  title: string
+  /** Отмечен в текущем периоде */
+  done: boolean
+  position: number
+}
+
+export interface Routine {
+  id: string
+  /** Паук, к которому относится, или null */
+  nodeId: string | null
+  title: string
+  description: string
+  priority: Priority
+  tags: string[]
+  unit: RepeatUnit
+  /** Каждые N единиц (1 — каждый день/неделю/месяц) */
+  every: number
+  /** Для недели: дни 1–7 (пн–вс); пусто — день начала */
+  weekdays: number[]
+  /** Для месяца: число 1–31; null — число начала */
+  monthDay: number | null
+  /** С какого дня 'YYYY-MM-DD' */
+  startDate: string
+  /** Напомнить в 'HH:mm' в день, когда надо сделать; null — без напоминания */
+  time: string | null
+  position: number
+  createdAt: string
+  updatedAt: string
+  /** Текущий период: дата, когда надо было/надо сделать; null — ещё не началось */
+  period: string | null
+  /** Следующий раз 'YYYY-MM-DD' */
+  next: string
+  /** Сделать нужно сегодня */
+  dueToday: boolean
+  /** Сделано в текущем периоде */
+  done: boolean
+  /** Прошлые периоды (старые → новые, без текущего): сделано или нет */
+  history: boolean[]
+  steps: RoutineStep[]
+}
+
+export interface NewRoutine {
+  title: string
+  nodeId?: string | null
+  unit?: RepeatUnit
+  every?: number
+  weekdays?: number[]
+  monthDay?: number | null
+  startDate?: string
+  time?: string | null
+}
+
+export type RoutinePatch = Partial<
+  Pick<
+    Routine,
+    'title' | 'description' | 'priority' | 'tags' | 'nodeId' | 'unit' | 'every' | 'weekdays' | 'monthDay' | 'startDate' | 'time'
+  >
+>
+
+// ── Цели ───────────────────────────────────────────────────
+
+/** pending — не достигнуто (пока), achieved — достигнуто, postponed — перенесено. */
+export type GoalStatus = 'pending' | 'achieved' | 'postponed'
+
+export interface Goal {
+  id: string
+  title: string
+  description: string
+  /** Срок 'YYYY-MM-DD' — по желанию */
+  dueDate: string | null
+  status: GoalStatus
+  position: number
+  createdAt: string
+  updatedAt: string
+}
+
+export type GoalPatch = Partial<Pick<Goal, 'title' | 'description' | 'dueDate' | 'status'>>
+
 // ── Резервные копии ────────────────────────────────────────
 
 export interface BackupInfo {
@@ -396,7 +543,10 @@ export interface ApiMethods {
   'nodes.create': (input: NewNode) => MapNode
   'nodes.update': (id: string, patch: NodePatch) => MapNode
   'nodes.move': (moves: { id: string; x: number; y: number }[]) => void
+  /** Удалить узлы. Паука, внутри которого (на любой глубине) есть задачи, записи, файлы или дела, удалить нельзя — ошибка. */
   'nodes.remove': (ids: string[]) => void
+  /** Что мешает удалить пауков: только те, внутри которых есть данные. */
+  'nodes.contents': (ids: string[]) => NodeContents[]
 
   'edges.create': (input: NewEdge) => MapEdge
   'edges.remove': (ids: string[]) => void
@@ -473,6 +623,28 @@ export interface ApiMethods {
   /** Отменить копирование: удалить всё, что оно создало. */
   'copy.undo': (result: CopyResult) => void
 
+  // Сводка задач для главного экрана (src/main/features/stats.ts)
+  'stats.overview': () => StatsOverview
+
+  // Регулярные дела (src/main/features/routines.ts)
+  'routines.list': () => Routine[]
+  'routines.create': (input: NewRoutine) => Routine
+  'routines.update': (id: string, patch: RoutinePatch) => Routine
+  'routines.remove': (id: string) => void
+  /** Отметить «сделано / не сделано» в текущем периоде. */
+  'routines.setDone': (id: string, done: boolean) => Routine
+  'routines.reorder': (orderedIds: string[]) => void
+  'routines.addStep': (routineId: string, title: string) => Routine
+  'routines.updateStep': (stepId: string, patch: { title?: string; done?: boolean }) => Routine
+  'routines.removeStep': (stepId: string) => Routine
+
+  // Цели (src/main/features/goals.ts)
+  'goals.list': () => Goal[]
+  'goals.create': (title: string) => Goal
+  'goals.update': (id: string, patch: GoalPatch) => Goal
+  'goals.remove': (id: string) => void
+  'goals.reorder': (orderedIds: string[]) => void
+
   // Доступ агентов через MCP (src/main/features/agents.ts)
   'agents.getAccess': () => AgentAccess
   'agents.setAccess': (access: AgentAccess) => AgentAccess
@@ -544,6 +716,8 @@ export interface AppEvents {
   'data-changed': Record<string, never>
   /** Открыть день в календаре (клик по уведомлению о своём деле). */
   'open-calendar': { date: string }
+  /** Открыть регулярное дело (клик по уведомлению). */
+  'open-routine': { id: string }
 }
 
 export type AppEvent = keyof AppEvents

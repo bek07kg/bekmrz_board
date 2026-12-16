@@ -150,6 +150,51 @@ const MIGRATIONS: string[] = [
    CREATE INDEX idx_events_date   ON events(date);
    CREATE INDEX idx_events_node   ON events(node_id);
    CREATE INDEX idx_events_remind ON events(remind_at);`,
+
+  // 7 — регулярные дела (повтор по дням/неделям/месяцам, отметка — на текущий период) и цели
+  `CREATE TABLE routines (
+     id          TEXT PRIMARY KEY,
+     node_id     TEXT REFERENCES nodes(id) ON DELETE SET NULL,
+     title       TEXT    NOT NULL,
+     description TEXT    NOT NULL DEFAULT '',
+     priority    INTEGER NOT NULL DEFAULT 0,
+     tags        TEXT    NOT NULL DEFAULT '',
+     unit        TEXT    NOT NULL DEFAULT 'day' CHECK (unit IN ('day', 'week', 'month')),
+     every       INTEGER NOT NULL DEFAULT 1,
+     weekdays    TEXT    NOT NULL DEFAULT '',
+     month_day   INTEGER,
+     start_date  TEXT    NOT NULL,
+     time        TEXT,
+     reminded_key TEXT,
+     position    REAL    NOT NULL,
+     created_at  TEXT    NOT NULL,
+     updated_at  TEXT    NOT NULL
+   );
+   CREATE INDEX idx_routines_node ON routines(node_id);
+   CREATE TABLE routine_steps (
+     id         TEXT PRIMARY KEY,
+     routine_id TEXT NOT NULL REFERENCES routines(id) ON DELETE CASCADE,
+     title      TEXT NOT NULL,
+     done_key   TEXT,
+     position   REAL NOT NULL
+   );
+   CREATE INDEX idx_routine_steps_routine ON routine_steps(routine_id);
+   CREATE TABLE routine_log (
+     routine_id TEXT NOT NULL REFERENCES routines(id) ON DELETE CASCADE,
+     period     TEXT NOT NULL,
+     done_at    TEXT NOT NULL,
+     PRIMARY KEY (routine_id, period)
+   );
+   CREATE TABLE goals (
+     id          TEXT PRIMARY KEY,
+     title       TEXT NOT NULL,
+     description TEXT NOT NULL DEFAULT '',
+     due_date    TEXT,
+     status      TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'achieved', 'postponed')),
+     position    REAL NOT NULL,
+     created_at  TEXT NOT NULL,
+     updated_at  TEXT NOT NULL
+   );`,
 ]
 
 let db: DatabaseSync | null = null

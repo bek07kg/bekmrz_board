@@ -16,7 +16,7 @@ import {
   type OnConnectEnd,
   type Viewport,
 } from '@xyflow/react'
-import { CalendarDays, Crosshair, Grid3x3, LayoutGrid, Orbit, StickyNote } from 'lucide-react'
+import { CalendarDays, Crosshair, Grid3x3, LayoutGrid, Orbit, PanelLeft, StickyNote } from 'lucide-react'
 import type { MapEdge, MapNode, MapTree, NodePatch, SpaceStats } from '@shared/api'
 import { childOffset, freeChildPos, outwardOf, sizeOfKind, type LayoutNode } from '@shared/treeLayout'
 import { rpc } from '../lib/api'
@@ -26,6 +26,7 @@ import { RemindersButton } from '../reminders/RemindersButton'
 import { SearchButton } from '../search/SearchPalette'
 import { useConfirm } from '../ui/Modal'
 import { McpDocsButton } from '../agents/McpDocs'
+import { HomeDock } from '../home/HomeDock'
 import { AddMenu, type AddKind } from './AddMenu'
 import { SilkConnectionLine, edgeTypes, setHoveredNode } from './edges'
 import { InfoButton } from './InfoButton'
@@ -35,6 +36,7 @@ import { MapActionsContext, SPACE_BODY, nodeTypes, type FlowNode, type MapAction
 import { SpiderWeb } from './SpiderWeb'
 import { WebStyleButton } from './WebStyleButton'
 import { webRing } from './web'
+import { contentsText } from '../lib/contents'
 import './map.css'
 
 /** Ребёнок раскрытого паука привязан к родителю: координаты относительно него, двигается вместе с ним. */
@@ -121,6 +123,23 @@ const writeSnap = (v: boolean) => {
   }
 }
 
+// Панель «задачи / цели / регулярные» под логотипом: показана по умолчанию
+const DOCK_KEY = 'spider:dock'
+const readDock = () => {
+  try {
+    return localStorage.getItem(DOCK_KEY) !== '0'
+  } catch {
+    return true
+  }
+}
+const writeDock = (v: boolean) => {
+  try {
+    localStorage.setItem(DOCK_KEY, v ? '1' : '0')
+  } catch {
+    /* ignore */
+  }
+}
+
 /** Сколько пауки втягиваются в родителя при «Закрыть» (как node-out в map.css). */
 const LEAVE_MS = 240
 
@@ -129,7 +148,15 @@ const easeInOut =(t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t +
 const isTyping = (t: EventTarget | null) =>
   t instanceof HTMLElement && !!t.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')
 
-export function MapScreen({ focusNodeId, expandId }: { focusNodeId?: string; expandId?: string }) {
+export function MapScreen({
+  focusNodeId,
+  expandId,
+  routineId,
+}: {
+  focusNodeId?: string
+  expandId?: string
+  routineId?: string
+}) {
   const [data, setData] = useState<MapTree | null>(null)
 
   useEffect(() => {
@@ -144,12 +171,12 @@ export function MapScreen({ focusNodeId, expandId }: { focusNodeId?: string; exp
   if (!data) return <div className="h-full" />
   return (
     <ReactFlowProvider>
-      <Flow initial={data} focusNodeId={focusNodeId ?? expandId} />
+      <Flow initial={data} focusNodeId={focusNodeId ?? expandId} routineId={routineId} />
     </ReactFlowProvider>
   )
 }
 
-function Flow({ initial, focusNodeId }: { initial: MapTree; focusNodeId?: string }) {
+function Flow({ initial, focusNodeId, routineId }: { initial: MapTree; focusNodeId?: string; routineId?: string }) {
   const navigate = useNavigate()
   const rf = useReactFlow<FlowNode, Edge>()
   const confirm = useConfirm()
@@ -166,6 +193,12 @@ function Flow({ initial, focusNodeId }: { initial: MapTree; focusNodeId?: string
   const [editing, setEditing] = useState<MapNode | null>(null)
   const [menu, setMenu] = useState<{ x: number; y: number; from?: { id: string; handle: string } } | null>(null)
   const [snap, setSnap] = useState(readSnap)
+  const [dock, setDock] = useState(readDock)
+  const toggleDock = () =>
+    setDock((v) => {
+      writeDock(!v)
+      return !v
+    })
   const [arranging, setArranging] = useState(false)
   const snapRef = useRef(snap)
   snapRef.current = snap
@@ -585,11 +618,22 @@ function Flow({ initial, focusNodeId }: { initial: MapTree; focusNodeId?: string
       // дети удаляемого паука уходят вместе с ним — в вопросе называем только верхних
       const ids = new Set(removable.map((n) => n.id))
       const spaces = removable.filter((n) => n.type === 'space' && !(n.parentId && ids.has(n.parentId)))
+      // паука с данными внутри (задачи, библиотека, файлы, дела) удалить нельзя
+      const blocked = spaces.length ? await rpc('nodes.contents', spaces.map((s) => s.id)) : []
+      if (blocked.length) {
+        await confirm({
+          title: blocked.length > 1 ? 'Эти пространства нельзя удалить' : 'Это пространство нельзя удалить',
+          text: `${blocked.map((b) => `«${b.title}» — внутри ${contentsText(b)}`).join('; ')}. Сначала перенесите (например, «Копировать в…») или удалите содержимое — потом удалите пространство.`,
+          okText: 'Понятно',
+          info: true,
+        })
+        return false
+      }
       if (spaces.length) {
         const names = spaces.map((s) => `«${s.data.node.title}»`).join(', ')
         const ok = await confirm({
           title: spaces.length > 1 ? 'Удалить пространства?' : 'Удалить пространство?',
-          text: `${names} — вместе со всем, что внутри: пауками, задачами, библиотекой. Это нельзя отменить.`,
+          text: `${names} — внутри пусто, удалятся и пустые вложенные пауки. Это нельзя отменить.`,
           okText: 'Удалить',
           danger: true,
         })
@@ -675,16 +719,25 @@ function Flow({ initial, focusNodeId }: { initial: MapTree; focusNodeId?: string
           {/* точки сетки — только когда включена привязка */}
           {snap && <Background variant={BackgroundVariant.Dots} gap={GRID} size={1.3} color="rgba(255,255,255,0.13)" />}
 
-          <Panel position="top-left" className="!m-4">
-            <div className="glass-bar m-bar flex max-w-[52vw] items-center gap-3 py-2 pl-2 pr-4">
+          <Panel position="top-left" className="!m-4 flex flex-col items-start gap-2.5">
+            <div className="glass-bar m-bar flex max-w-[52vw] items-center gap-3 py-2 pl-2 pr-2">
               <button className="shrink-0" onClick={() => navigate({ screen: 'map' })} title="Моя паутина">
                 <LogoIcon size={34} />
               </button>
-              <div className="leading-tight">
+              <div className="pr-2 leading-tight">
                 <div className="text-[14px] font-semibold tracking-tight">Spider</div>
                 <div className="text-[11px] text-white/40">Моя паутина</div>
               </div>
+              <button
+                className={`bar-btn icon ${dock ? 'is-on' : ''}`}
+                onClick={toggleDock}
+                title={dock ? 'Скрыть панель: задачи, цели, регулярные' : 'Показать панель: задачи, цели, регулярные'}
+                aria-pressed={dock}
+              >
+                <PanelLeft size={16} />
+              </button>
             </div>
+            {dock && <HomeDock routineId={routineId} />}
           </Panel>
 
           <Panel position="top-right" className="!m-4">

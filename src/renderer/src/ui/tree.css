@@ -1,0 +1,191 @@
+/* Дерево пауков (SpaceTree.tsx): как проводник с папками */
+
+.stree {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+/* верхние папки (раздел с вложенными) отделены друг от друга */
+.stree-node.is-top + .stree-node,
+.stree-node + .stree-node.is-top {
+  margin-top: 0.4rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid rgb(255 255 255 / 0.05);
+}
+
+.stree-row {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.4rem;
+  height: 2rem;
+  padding: 0 0.45rem 0 0.15rem;
+  border-radius: 0.6rem;
+  border: 1px solid transparent;
+  font-size: 13px;
+  color: rgb(255 255 255 / 0.78);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background var(--dur-fast, 0.15s) var(--ease-out, ease),
+    border-color var(--dur-fast, 0.15s) var(--ease-out, ease),
+    color var(--dur-fast, 0.15s);
+}
+.stree-row:hover {
+  background: rgb(255 255 255 / 0.045);
+  color: #fff;
+}
+.stree-row.is-folder-only {
+  color: rgb(255 255 255 / 0.5);
+}
+.stree-row.is-on {
+  color: #fff;
+  background: color-mix(in srgb, var(--c, #fff) 13%, transparent);
+  border-color: color-mix(in srgb, var(--c, #fff) 42%, transparent);
+  box-shadow: 0 0 16px -8px color-mix(in srgb, var(--c, #fff) 80%, transparent);
+}
+.stree-node.is-top > .stree-row {
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.9);
+}
+
+.stree-chev {
+  display: flex;
+  height: 1.3rem;
+  width: 1.3rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.4rem;
+  color: rgb(255 255 255 / 0.4);
+  transition: background 0.15s, color 0.15s;
+}
+.stree-chev:hover:not(.is-none) {
+  background: rgb(255 255 255 / 0.08);
+  color: #fff;
+}
+.stree-chev.is-none {
+  pointer-events: none;
+}
+
+.stree-icon {
+  display: flex;
+  height: 1.45rem;
+  width: 1.45rem;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.45rem;
+  color: var(--c, #fff);
+  background: color-mix(in srgb, var(--c, #fff) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--c, #fff) 22%, transparent);
+}
+
+.stree-title {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stree-role {
+  flex-shrink: 0;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgb(255 255 255 / 0.28);
+}
+.stree-row:hover .stree-role {
+  color: rgb(255 255 255 / 0.45);
+}
+
+/* вложенность: отступ и вертикальная линия, как в проводнике */
+.stree-children {
+  margin-left: 0.8rem;
+  padding-left: 0.35rem;
+  border-left: 1px solid rgb(255 255 255 / 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.stree-node:hover > .stree-children {
+  border-left-color: rgb(255 255 255 / 0.14);
+}
+
+.stree-empty {
+  padding: 1.5rem 0.75rem;
+  text-align: center;
+  font-size: 12.5px;
+  color: rgb(255 255 255 / 0.35);
+}
+
+.stree-search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.1rem;
+  padding: 0 0.7rem;
+  border-radius: 0.75rem;
+  background: rgb(255 255 255 / 0.04);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  transition: border-color 0.15s, background 0.15s;
+}
+.stree-search:focus-within {
+  border-color: rgb(255 255 255 / 0.22);
+  background: rgb(255 255 255 / 0.06);
+}
+.stree-search input {
+  min-width: 0;
+  flex: 1;
+  background: transparent;
+  outline: none;
+  font-size: 13px;
+  color: #fff;
+}
+.stree-search input::placeholder {
+  color: rgb(255 255 255 / 0.3);
+}
+
+/* ── Выбор паука: кнопка + раскрывающееся дерево ── */
+.stree-picker-btn {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  align-items: center;
+  gap: 0.55rem;
+  height: 2.5rem;
+  padding: 0 0.7rem 0 0.5rem;
+  border-radius: 0.8rem;
+  font-size: 13.5px;
+  background: rgb(255 255 255 / 0.04);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  transition: border-color 0.15s, background 0.15s;
+}
+.stree-picker-btn:hover {
+  background: rgb(255 255 255 / 0.065);
+}
+.stree-picker.is-open .stree-picker-btn {
+  border-color: rgb(255 255 255 / 0.22);
+}
+.stree-picker-chev {
+  transition: transform var(--dur-fast, 0.15s) var(--ease-out, ease);
+}
+.stree-picker.is-open .stree-picker-chev {
+  transform: rotate(180deg);
+}
+.stree-picker-panel {
+  margin-top: 0.4rem;
+  padding: 0.45rem;
+  border-radius: 0.9rem;
+  background: rgb(18 18 22 / 0.96);
+  border: 1px solid rgb(255 255 255 / 0.09);
+  box-shadow: 0 18px 40px -14px rgb(0 0 0 / 0.8);
+}
+.stree-picker-scroll {
+  margin-top: 0.4rem;
+  max-height: 260px;
+  overflow-y: auto;
+}

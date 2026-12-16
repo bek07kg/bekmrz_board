@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowDownToLine, ArrowUpFromLine, Check, ChevronRight, CornerDownRight, Search, Undo2 } from 'lucide-react'
+import { ArrowDownToLine, ArrowUpFromLine, Check, ChevronRight, CornerDownRight, Undo2 } from 'lucide-react'
 import type { BoardData, Column, CopyPlace, CopyResult, LibBlock, LibSection } from '@shared/api'
 import { rpc } from '../lib/api'
 import { useNavigate } from '../nav'
 import { Modal } from '../ui/Modal'
-import { SpaceIcon } from '../ui/SpaceIcon'
+import { SpaceTree, TreeSearch } from '../ui/SpaceTree'
 import { PRIORITIES } from '../space/taskMeta'
 import './copy.css'
 
@@ -17,7 +17,6 @@ import './copy.css'
 export type CopyKind = 'tasks' | 'library'
 export type CopyMode = 'import' | 'export'
 
-const ROLE_LABEL = { section: 'Раздел', project: 'Проект', module: 'Модуль', database: 'База данных' } as const
 
 export function CopyDialog({
   open,
@@ -104,11 +103,7 @@ export function CopyDialog({
       return (p.role === 'module' || p.role === 'database') && (mode === 'export' || p.sections > 0)
     })
   }, [places, nodeId, kind, mode])
-  const shownPlaces = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase('ru')
-    if (!q) return candidates
-    return candidates.filter((p) => `${p.path} ${p.title}`.toLocaleLowerCase('ru').includes(q))
-  }, [candidates, query])
+  const candidateIds = useMemo(() => new Set(candidates.map((p) => p.id)), [candidates])
   const place = places?.find((p) => p.id === placeId) ?? null
   const self = places?.find((p) => p.id === nodeId) ?? null
 
@@ -299,48 +294,39 @@ export function CopyDialog({
             <span className="copy-label">{mode === 'import' ? 'Откуда' : 'Куда'}</span>
             {mode === 'export' && self && <span className="truncate text-white/35">из «{self.title}»</span>}
           </div>
-          <label className="copy-search">
-            <Search size={14} className="shrink-0 text-white/35" />
-            <input autoFocus value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Найти паука…" />
-          </label>
-          <div className="copy-scroll m-stagger">
+          <div className="px-2.5 pb-2">
+            <TreeSearch value={query} onChange={setQuery} autoFocus />
+          </div>
+          <div className="copy-scroll">
             {!places ? (
               <div className="copy-empty">Загрузка…</div>
-            ) : shownPlaces.length === 0 ? (
+            ) : candidates.length === 0 ? (
               <div className="copy-empty">
-                {query
-                  ? 'Ничего не нашлось'
-                  : mode === 'import'
-                    ? kind === 'tasks'
-                      ? 'В других местах пока нет задач'
-                      : 'В других модулях и базах пока нет разделов с содержимым'
-                    : kind === 'tasks'
-                      ? 'Нет других пауков с задачами'
-                      : 'Нет других модулей и баз данных'}
+                {mode === 'import'
+                  ? kind === 'tasks'
+                    ? 'В других местах пока нет задач'
+                    : 'В других модулях и базах пока нет разделов с содержимым'
+                  : kind === 'tasks'
+                    ? 'Нет других пауков с задачами'
+                    : 'Нет других модулей и баз данных'}
               </div>
             ) : (
-              shownPlaces.map((p) => (
-                <button
-                  key={p.id}
-                  className={`copy-place ${p.id === placeId ? 'is-on' : ''}`}
-                  style={{ '--c': p.color } as React.CSSProperties}
-                  onClick={() => setPlaceId(p.id)}
-                >
-                  <span className="copy-place-icon">
-                    <SpaceIcon icon={p.icon} size={16} />
-                  </span>
-                  <span className="min-w-0 flex-1 text-left">
-                    <span className="block truncate text-[13px] text-white/90">{p.title}</span>
-                    <span className="block truncate text-[11px] text-white/35">
-                      {p.path ? `${p.path} · ` : ''}
-                      {ROLE_LABEL[p.role]}
+              <SpaceTree
+                items={places}
+                selectedId={placeId}
+                onSelect={setPlaceId}
+                canSelect={(p) => candidateIds.has(p.id)}
+                query={query}
+                storageKey="copy"
+                emptyText="Ничего не нашлось"
+                badge={(p) =>
+                  candidateIds.has(p.id) ? (
+                    <span className="shrink-0 text-[11px] tabular-nums text-white/35">
+                      {kind === 'tasks' ? p.tasks : p.sections}
                     </span>
-                  </span>
-                  <span className="shrink-0 text-[11px] tabular-nums text-white/35">
-                    {kind === 'tasks' ? p.tasks : p.sections}
-                  </span>
-                </button>
-              ))
+                  ) : null
+                }
+              />
             )}
           </div>
         </section>

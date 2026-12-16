@@ -34,6 +34,7 @@ export const MCP_TOOLS: McpToolInfo[] = [
   { name: 'create_event', label: 'Добавлять дела в календарь', write: true },
   { name: 'write_library', label: 'Библиотека: дописывать', write: true },
   { name: 'update_library_block', label: 'Библиотека: менять свои записи', write: true },
+  { name: 'attach_file', label: 'Прикреплять файлы (фото, видео, документы)', write: true },
 ]
 
 /** Режим доступа агентов: полный, только чтение, выключен. */

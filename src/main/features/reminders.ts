@@ -7,6 +7,7 @@ import { BrowserWindow, Notification, powerMonitor } from 'electron'
 import type { ApiMethods, ReminderItem } from '../../shared/api'
 import { db, type Row } from '../repo'
 import { emit } from '../events'
+import { takeDueRoutineReminders } from './routines'
 import icon from '../../../resources/icon.png?asset'
 
 const CHECK_EVERY_MS = 20_000
@@ -106,6 +107,7 @@ function whenReady(send: () => void): void {
 
 const openTask = (nodeId: string, taskId: string) => whenReady(() => emit('open-task', { nodeId, taskId }))
 const openCalendarDay = (date: string) => whenReady(() => emit('open-calendar', { date }))
+const openRoutine = (id: string) => whenReady(() => emit('open-routine', { id }))
 
 /** '2026-11-30' → 'сегодня' / '30 ноя' */
 function dayText(date: string): string {
@@ -128,7 +130,7 @@ function show(title: string, body: string, onClick: () => void): void {
 }
 
 function notifyTask(r: Row): void {
-  const space = [r.space_icon, r.space_title].filter(Boolean).join(' ')
+  const space = String(r.space_title ?? '')
   const body = [space, dueText((r.due_date as string | null) ?? null)].filter(Boolean).join(' · ')
   const nodeId = r.node_id as string
   const taskId = r.id as string
@@ -138,7 +140,7 @@ function notifyTask(r: Row): void {
 function notifyEvent(r: Row): void {
   const date = r.date as string
   const when = [dayText(date), r.time as string | null].filter(Boolean).join(', ')
-  const space = [r.space_icon, r.space_title].filter(Boolean).join(' ')
+  const space = String(r.space_title ?? '')
   const note = String(r.note ?? '').trim().split(/\r?\n/)[0].slice(0, 120)
   const body = [`📅 ${when}`, space, note].filter(Boolean).join(' · ')
   show(r.title as string, body, () => openCalendarDay(date))
@@ -171,8 +173,15 @@ function checkDue(): void {
           ORDER BY e.remind_at`,
       )
       .all(stamp) as Row[]
-    if (rows.length === 0 && events.length === 0) return
+    const routines = takeDueRoutineReminders(stamp)
     const supported = Notification.isSupported()
+    if (supported) {
+      for (const r of routines) {
+        const space = r.spaceTitle
+        show(r.title, ['🔁 Регулярное дело — сегодня', space].filter(Boolean).join(' · '), () => openRoutine(r.id))
+      }
+    }
+    if (rows.length === 0 && events.length === 0) return
     const markTask = d.prepare('UPDATE tasks SET reminded = 1 WHERE id = ?')
     for (const r of rows) {
       markTask.run(r.id as string)

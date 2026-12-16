@@ -10,6 +10,8 @@ export interface SpaceInfo {
   role: MapNode['role']
   /** Предки через « › » (пусто — главная паутина). */
   path: string
+  /** Родитель (для дерева выбора) */
+  parentId: string | null
 }
 
 /** Цвет своих дел без модуля. */
@@ -24,6 +26,7 @@ export const toSpaceInfo = (n: MapNode, path = ''): SpaceInfo => ({
   color: n.color,
   role: n.role,
   path,
+  parentId: n.parentId,
 })
 
 /** Полное имя: «Проект › Модуль». */

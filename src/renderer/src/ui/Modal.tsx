@@ -113,6 +113,8 @@ interface ConfirmOptions {
   text?: string
   okText?: string
   danger?: boolean
+  /** Только сообщение: одна кнопка, без «Отмена» */
+  info?: boolean
 }
 
 const ConfirmContext = createContext<(o: ConfirmOptions) => Promise<boolean>>(async () => false)
@@ -141,9 +143,11 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
       <Modal open={!!opts} onClose={() => close(false)} width={420} title={opts?.title}>
         {opts?.text && <p className="text-sm leading-relaxed text-white/60">{opts.text}</p>}
         <div className="mt-6 flex justify-end gap-2">
-          <button className="btn" onClick={() => close(false)}>
-            Отмена
-          </button>
+          {!opts?.info && (
+            <button className="btn" onClick={() => close(false)}>
+              Отмена
+            </button>
+          )}
           <button
             autoFocus
             className={opts?.danger ? 'btn btn-danger' : 'btn btn-primary'}

@@ -324,6 +324,7 @@ export const copyHandlers: Pick<ApiMethods, CopyMethods> = {
       path: pathOf(r),
       tasks: Number(r.tasks),
       sections: Number(r.sections),
+      parentId: r.parent_id && byId.has(str(r.parent_id)) ? str(r.parent_id) : null,
     }))
     // по пути: пауки одного раздела/проекта рядом
     const key = (p: CopyPlace) => (p.path ? `${p.path} › ${p.title}` : p.title)

@@ -37,6 +37,7 @@ export default function App() {
   useEffect(() => {
     const offTask = window.api.on('open-task', ({ nodeId, taskId }) => setView({ screen: 'space', nodeId, taskId }))
     const offCal = window.api.on('open-calendar', ({ date }) => setView({ screen: 'calendar', date }))
+    const offRoutine = window.api.on('open-routine', ({ id }) => setView({ screen: 'map', routineId: id }))
     const offData = window.api.on('data-replaced', () => {
       smoothly(() => {
         setViewNow({ screen: 'map' })
@@ -46,6 +47,7 @@ export default function App() {
     return () => {
       offTask()
       offCal()
+      offRoutine()
       offData()
     }
   }, [setView])
@@ -57,9 +59,10 @@ export default function App() {
         <div className="relative h-full" key={dataVersion}>
           {view.screen === 'map' && (
             <MapScreen
-              key={`${view.focusNodeId ?? ''}/${view.expandId ?? ''}`}
+              key={`${view.focusNodeId ?? ''}/${view.expandId ?? ''}/${view.routineId ?? ''}`}
               focusNodeId={view.focusNodeId}
               expandId={view.expandId}
+              routineId={view.routineId}
             />
           )}
           {view.screen === 'space' && (

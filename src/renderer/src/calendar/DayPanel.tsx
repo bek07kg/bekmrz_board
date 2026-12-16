@@ -20,6 +20,10 @@ import { Field } from '../ui/pickers'
 import { EventEditor } from './EventEditor'
 import { GENERAL_COLOR, fullName, type SpaceInfo } from './spaces'
 import { SpaceIcon } from '../ui/SpaceIcon'
+import { SpacePicker } from '../ui/SpaceTree'
+
+/** У базы данных нет доски — задачу туда не добавить. */
+const hasBoard = (s: SpaceInfo) => s.role !== 'database'
 
 const SAVE_DELAY = 500
 
@@ -161,7 +165,7 @@ export function DayPanel({
   const [title, setTitle] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const activeSpace = spaces.find((s) => s.id === spaceId) ?? spaces[0]
+  const activeSpace = spaces.find((s) => s.id === spaceId && hasBoard(s)) ?? spaces.find(hasBoard)
 
   const addTask = async () => {
     const t = title.trim()
@@ -325,20 +329,14 @@ export function DayPanel({
         ) : (
           <>
             {!fixedNodeId && (
-              <div className="mb-3 flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
-                {spaces.map((s) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    className={`cal-space-pill ${s.id === activeSpace?.id ? 'is-active' : ''}`}
-                    style={{ '--c': s.color } as CSSProperties}
-                    onClick={() => onSpaceChange(s.id)}
-                    title={fullName(s)}
-                  >
-                    <SpaceIcon icon={s.icon} size={13} />
-                    <span className="truncate">{s.title}</span>
-                  </button>
-                ))}
+              <div className="mb-3">
+                <SpacePicker
+                  items={spaces}
+                  value={activeSpace?.id ?? null}
+                  onChange={(id) => id && onSpaceChange(id)}
+                  canSelect={hasBoard}
+                  storageKey="calendar"
+                />
               </div>
             )}
             <div className="flex gap-2">

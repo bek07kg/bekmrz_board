@@ -11,6 +11,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
 import type { RegisteredTool } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { AGENT_ACCESS_KEY, agentDenial, parseAgentAccess } from '../shared/mcpTools'
+import { basename, dirname, join } from 'node:path'
 import { openDb, resolveDbPath } from './db'
 import { Store } from './store'
 
@@ -20,6 +21,7 @@ const INSTRUCTIONS = `Spider — личная «паутина» пользов�
 Модель: центральная карточка (core) → пространства (space, у каждого своя доска с колонками и задачами) и заметки (note) на карте.
 Иерархия: у пространства могут быть дочерние (parentId) — в программе они раскрываются прямо на карте вокруг родителя. Роли (role): section — раздел (IT, «Проекты»…), project — проект, module — модуль проекта (CRM, сайт, ERP…: библиотека + задачи + календарь), database — база данных (заказчик, доступы). Путь path — «IT › Проекты › Spider › CRM». Всё дерево — get_tree.
 Библиотека модуля — база знаний проекта: разделы («Описание», «ТЗ», «Документы», встроенные «Схема базы данных» и «Дизайн»…) с блоками (заголовки, текст, ссылки, картинки, файлы). ПЕРЕД работой над модулем прочитайте его библиотеку (list_library → read_library). Схему базы данных модуля пишите в раздел «Схема базы данных», дизайн (цвета, шрифты, макеты) — в «Дизайн». Важные находки, решения, описания API и т. п. записывайте туда же (write_library) — они видны пользователю с пометкой «агент». Менять можно только свои блоки (update_library_block); блоки пользователя не трогайте — дописывайте рядом. Секреты (пароли, ключи) агентам не отдаются никогда.
+Файлы (фото, видео, документы, архивы…) прикрепляйте туда, где работаете — attach_file: к задаче (task), в библиотеку модуля (space + section, по умолчанию раздел «Файлы») или во вкладку «Файлы» раздела/проекта. Указывайте пути к файлам на диске (paths); маленькие файлы можно передать base64 (files).
 Свои дела пользователя в календаре (не задачи) — events в calendar_range; добавить — create_event.
 Задача: title, description, dueDate 'YYYY-MM-DD', remindAt — ЛОКАЛЬНОЕ время 'YYYY-MM-DDTHH:mm', priority 0–3 (0 нет, 1 низкий, 2 средний, 3 высокий), tags, шаги (чек-лист).
 Колонка с isDone=true — «готово»; задачи в ней считаются выполненными.
@@ -80,7 +82,8 @@ const WRITE = { readOnlyHint: false, destructiveHint: false, openWorldHint: fals
 function main(): void {
   const dbPath = resolveDbPath()
   const db = openDb(dbPath)
-  const store = new Store(db)
+  // файлы вложений — рядом с базой, как в программе: spider.db → files, spider-dev.db → files-dev
+  const store = new Store(db, join(dirname(dbPath), /-dev\.db$/i.test(basename(dbPath)) ? 'files-dev' : 'files'))
   const server = new McpServer({ name: 'spider', version: VERSION }, { instructions: INSTRUCTIONS })
 
   // ── Доступ: режим (полный / только чтение / выключен) и выключенные инструменты — настройки из программы ──
@@ -483,6 +486,31 @@ function main(): void {
       annotations: WRITE,
     },
     handle((a) => store.writeLibrary({ space: a.space, section: a.section, blocks: a.blocks, afterBlock: a.after_block })),
+  )
+
+  tool(
+    'attach_file',
+    {
+      title: 'Прикрепить файлы',
+      description:
+        'Прикрепить файлы — фото, видео, документы, PDF, архивы и т. п. — к той части, где вы работаете: task — к задаче; space (модуль или база данных) — в библиотеку, в раздел section (по умолчанию «Файлы»; нет такого — создаётся), картинки показываются картинкой, остальное — файлом, с пометкой «агент»; space (раздел или проект) — во вкладку «Файлы». paths — пути к файлам на диске (файлы копируются в программу, до 2 ГБ каждый); files — содержимое base64 с именем (до 25 МБ, для сгенерированных файлов). До 20 файлов за раз. / Attach files (images, videos, documents) to a task, a module library section, or a space.',
+      inputSchema: {
+        paths: z.array(z.string().min(1)).max(20).optional().describe('Абсолютные пути к файлам на диске'),
+        files: z
+          .array(z.object({ name: z.string().min(1).describe('Имя с расширением: report.pdf'), base64: z.string().min(1) }))
+          .max(20)
+          .optional()
+          .describe('Содержимое файлов base64 (для небольших файлов без пути на диске)'),
+        task: z.string().optional().describe('id задачи'),
+        space: spaceRef.optional(),
+        section: z.string().optional().describe('Раздел библиотеки модуля (id или название); по умолчанию «Файлы»'),
+        caption: z.string().max(2000).optional().describe('Подпись к файлам в библиотеке'),
+      },
+      annotations: WRITE,
+    },
+    handle((a) =>
+      store.attachFiles({ paths: a.paths, files: a.files, task: a.task, space: a.space, section: a.section, caption: a.caption }),
+    ),
   )
 
   tool(

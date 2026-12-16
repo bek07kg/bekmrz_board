@@ -26,6 +26,7 @@ import { basename, extname, join } from 'node:path'
 import { Readable } from 'node:stream'
 import { app, BrowserWindow, dialog, protocol, shell } from 'electron'
 import type { ApiMethods, Attachment, AttachmentKind, AttachmentOwner } from '../../shared/api'
+import { MIME_EXT, mimeOf, safeExt } from '../../shared/mime'
 import { dataDir } from '../db'
 import { db, now, type Row } from '../repo'
 
@@ -50,64 +51,6 @@ function trashDir(): string {
 const SAFE_FILE = /^[0-9a-f-]{36}(\.[a-z0-9]{1,10})?$/
 
 // ── Типы файлов ────────────────────────────────────────────
-
-const MIME: Record<string, string> = {
-  png: 'image/png',
-  jpg: 'image/jpeg',
-  jpeg: 'image/jpeg',
-  gif: 'image/gif',
-  webp: 'image/webp',
-  bmp: 'image/bmp',
-  svg: 'image/svg+xml',
-  avif: 'image/avif',
-  ico: 'image/x-icon',
-  mp4: 'video/mp4',
-  m4v: 'video/mp4',
-  webm: 'video/webm',
-  mov: 'video/quicktime',
-  mkv: 'video/x-matroska',
-  avi: 'video/x-msvideo',
-  ogv: 'video/ogg',
-  mp3: 'audio/mpeg',
-  wav: 'audio/wav',
-  ogg: 'audio/ogg',
-  oga: 'audio/ogg',
-  opus: 'audio/opus',
-  m4a: 'audio/mp4',
-  aac: 'audio/aac',
-  flac: 'audio/flac',
-  pdf: 'application/pdf',
-  txt: 'text/plain',
-  md: 'text/markdown',
-  json: 'application/json',
-  csv: 'text/csv',
-  zip: 'application/zip',
-  doc: 'application/msword',
-  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  xls: 'application/vnd.ms-excel',
-  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  ppt: 'application/vnd.ms-powerpoint',
-  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-}
-
-const MIME_EXT: Record<string, string> = {
-  'image/png': '.png',
-  'image/jpeg': '.jpg',
-  'image/gif': '.gif',
-  'image/webp': '.webp',
-  'image/bmp': '.bmp',
-  'video/mp4': '.mp4',
-  'video/webm': '.webm',
-}
-
-function safeExt(name: string): string {
-  const ext = extname(name).toLowerCase()
-  return /^\.[a-z0-9]{1,10}$/.test(ext) ? ext : ''
-}
-
-function mimeOf(name: string): string {
-  return MIME[safeExt(name).slice(1)] ?? 'application/octet-stream'
-}
 
 function kindOf(mime: string): AttachmentKind {
   if (mime.startsWith('image/')) return 'image'

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { app, shell } from 'electron'
-import type { ApiMethods, MapNode, NodeRole, SpaceStats, Step, Viewport } from '../shared/api'
+import type { ApiMethods, MapNode, NodeContents, NodeRole, SpaceStats, Step, Viewport } from '../shared/api'
 import { dataDir, dbPath, schemaVersion } from './db'
 import { ensureTreeLayout } from './features/tree'
 import { appearanceHandlers } from './features/appearance'
@@ -9,6 +9,9 @@ import { agentHandlers } from './features/agents'
 import { eventHandlers } from './features/events'
 import { libraryHandlers } from './features/library'
 import { copyHandlers } from './features/copy'
+import { goalHandlers } from './features/goals'
+import { routineHandlers } from './features/routines'
+import { statsHandlers } from './features/stats'
 import { backupHandlers } from './features/backup'
 import { calendarHandlers } from './features/calendar'
 import { reminderHandlers } from './features/reminders'
@@ -49,6 +52,67 @@ function taskStats(): Record<string, SpaceStats> {
   return stats
 }
 
+/**
+ * Что лежит внутри пауков ids (сами + все вложенные на любую глубину): задачи, записи библиотеки, файлы, дела, заметки.
+ * Возвращает только тех, у кого что-то есть, — их удалять нельзя. Пустые встроенные разделы библиотеки не считаются.
+ */
+export function nodeContents(ids: string[]): NodeContents[] {
+  const q = db().prepare(
+    `WITH RECURSIVE sub(id) AS (
+       SELECT ? UNION SELECT n.id FROM nodes n JOIN sub ON n.parent_id = sub.id
+     )
+     SELECT
+       (SELECT COUNT(*) FROM tasks WHERE node_id IN (SELECT id FROM sub)) AS tasks,
+       (SELECT COUNT(*) FROM lib_blocks b JOIN lib_sections s ON s.id = b.section_id
+         WHERE s.node_id IN (SELECT id FROM sub)) AS blocks,
+       (SELECT COUNT(*) FROM attachments a WHERE a.node_id IN (SELECT id FROM sub)
+         AND a.id NOT IN (SELECT data FROM lib_blocks WHERE type IN ('image', 'file'))) AS files,
+       (SELECT COUNT(*) FROM events WHERE node_id IN (SELECT id FROM sub)) AS events,
+       (SELECT COUNT(*) FROM nodes WHERE kind = 'note' AND id <> ? AND id IN (SELECT id FROM sub)
+         AND (trim(title) <> '' OR trim(body) <> '')) AS notes`,
+  )
+  const out: NodeContents[] = []
+  for (const id of new Set(ids.map(String))) {
+    const n = db().prepare(`SELECT id, title FROM nodes WHERE id = ? AND kind = 'space'`).get(id) as Row | undefined
+    if (!n) continue
+    const c = q.get(id, id) as Record<string, number>
+    const item = {
+      id,
+      title: String(n.title || 'Без названия'),
+      tasks: Number(c.tasks),
+      blocks: Number(c.blocks),
+      files: Number(c.files),
+      events: Number(c.events),
+      notes: Number(c.notes),
+    }
+    if (item.tasks + item.blocks + item.files + item.events + item.notes > 0) out.push(item)
+  }
+  return out
+}
+
+const plural = (n: number, f: [string, string, string]) => {
+  const a = n % 100
+  const b = n % 10
+  return f[a > 10 && a < 20 ? 2 : b === 1 ? 0 : b > 1 && b < 5 ? 1 : 2]
+}
+
+/** «5 задач, 3 записи в библиотеке, 1 файл» */
+export function contentsText(c: NodeContents): string {
+  return [
+    c.tasks && `${c.tasks} ${plural(c.tasks, ['задача', 'задачи', 'задач'])}`,
+    c.blocks && `${c.blocks} ${plural(c.blocks, ['запись', 'записи', 'записей'])} в библиотеке`,
+    c.files && `${c.files} ${plural(c.files, ['файл', 'файла', 'файлов'])}`,
+    c.events && `${c.events} ${plural(c.events, ['дело', 'дела', 'дел'])} в календаре`,
+    c.notes && `${c.notes} ${plural(c.notes, ['заметка', 'заметки', 'заметок'])}`,
+  ]
+    .filter(Boolean)
+    .join(', ')
+}
+
+function blockedText(list: NodeContents[]): string {
+  return `Нельзя удалить: ${list.map((c) => `«${c.title}» — внутри ${contentsText(c)}`).join('; ')}. Сначала перенесите или удалите содержимое.`
+}
+
 const DEFAULT_TITLES: Record<NodeRole, string> = {
   section: 'Новый раздел',
   project: 'Новый проект',
@@ -76,7 +140,7 @@ export function ensureCore(): void {
 
 type CoreMethods = Exclude<
   keyof ApiMethods,
-  `calendar.${string}` | `reminders.${string}` | `search.${string}` | `backup.${string}` | `appearance.${string}` | `attachments.${string}` | `agents.${string}` | `events.${string}` | `library.${string}` | `copy.${string}`
+  `calendar.${string}` | `reminders.${string}` | `search.${string}` | `backup.${string}` | `appearance.${string}` | `attachments.${string}` | `agents.${string}` | `events.${string}` | `library.${string}` | `copy.${string}` | `stats.${string}` | `routines.${string}` | `goals.${string}`
 >
 
 const coreHandlers: Pick<ApiMethods, CoreMethods> = {
@@ -257,10 +321,15 @@ const coreHandlers: Pick<ApiMethods, CoreMethods> = {
 
   'nodes.remove': (ids) =>
     tx(() => {
+      // паука с данными внутри удалить нельзя — сначала перенести или удалить содержимое
+      const blocked = nodeContents(ids)
+      if (blocked.length) throw new Error(blockedText(blocked))
       // центральную карточку удалить нельзя
       const st = db().prepare(`DELETE FROM nodes WHERE id = ? AND kind <> 'core'`)
       for (const id of ids) st.run(id)
     }),
+
+  'nodes.contents': (ids) => nodeContents(ids),
 
   // ── Связи ──
   'edges.create': (input) => {
@@ -407,4 +476,7 @@ export const handlers: ApiMethods = {
   ...eventHandlers,
   ...libraryHandlers,
   ...copyHandlers,
+  ...statsHandlers,
+  ...routineHandlers,
+  ...goalHandlers,
 }
